@@ -10,3 +10,7 @@
 ## Font
 
 Albert Sans, SIL Open Font License, through `@fontsource-variable/albert-sans`.
+
+## Exercise list
+
+Exercise names from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) by yuhonas, released under the Unlicense. No images used.
