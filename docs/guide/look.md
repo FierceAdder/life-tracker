@@ -28,6 +28,7 @@ A greyscale aurora photo, clear glass panels on top, one font (Albert Sans). Use
 | `--s1` `--s2` `--s3` `--s4` `--s5` `--s6` `--s7` | .25 .5 .75 1 1.5 2 3 rem | all gaps and padding |
 | `--tap` | 2.75rem | minimum target size |
 | `--rail`, `--page` | 13.5rem, 75rem | rail width, widest page |
+| `--column` | 48rem | width of every module and tracker page |
 | `--font` | Albert Sans | already on `body` |
 | `--t-xs` `--t-s` `--t-m` `--t-l` `--t-xl` `--t-2xl` | .75, .875, 1, 1.19, 1.63, 2 to 2.75 rem | bar labels, secondary text, body, panel titles, big numbers, `h1` |
 | `--focus` | 2px solid ink | focus ring, applied to everything with `:focus-visible` |

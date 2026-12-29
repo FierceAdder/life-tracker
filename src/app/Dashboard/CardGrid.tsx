@@ -70,7 +70,10 @@ export default function CardGrid() {
   const done = async () => {
     setSaving(true)
     try {
-      await store.saveProfile({ layout: mergeLayout(draft!.base, view) })
+      // Only the side that was arranged here; the other stays as it is now, not as it was when editing began.
+      const side = wide ? 'laptop' : 'phone'
+      const current = profile.layout ?? resolveLayout(null, ids)
+      await store.saveProfile({ layout: { ...current, [side]: mergeLayout(draft!.base, view)[side] } })
       setDraft(null)
       setSaid('Layout saved')
     } catch {

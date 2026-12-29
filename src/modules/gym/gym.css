@@ -1,5 +1,5 @@
 /* Gym screens. Tokens only; no blur of its own. */
-.gym-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-content: start; max-width: 40rem; }
+.gym-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-content: start; max-width: var(--column); }
 .gym-page .panel { padding: var(--s4); }
 .gym-dim { color: var(--dim); font-size: var(--t-s); font-weight: 400; }
 .gym-error { font-weight: 600; }
@@ -12,6 +12,10 @@
 .gym-save:empty { display: none; }
 .gym-save { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 .gym-save strong { font-size: var(--t-l); }
+.gym-held { display: grid; gap: var(--s2); padding: var(--s4); background: var(--glass-solid); border: 1px solid var(--ink); border-radius: var(--r-panel); overflow-wrap: anywhere; }
+.gym-held .gym-actions { margin-top: 0; }
+/* only there to disable everything inside it at once */
+.gym-frozen { display: contents; }
 
 /* sets: a ticked row turns solid white, readable at arm's length */
 .gym-set {
@@ -28,7 +32,7 @@
 .gym-num { height: 3.5rem; padding-inline: var(--s1); text-align: center; font-size: var(--t-xl); font-variant-numeric: tabular-nums; }
 .gym-num::placeholder { font-size: var(--t-s); }
 .gym-tick { appearance: none; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin: 0; background: var(--fill); border: 2px solid var(--dim); border-radius: var(--r-ctl); cursor: pointer; }
-.gym-tick::before { content: ''; width: .7rem; height: 1.35rem; margin-top: -.3rem; border: solid var(--dim); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.gym-tick:checked::before { content: ''; width: .7rem; height: 1.35rem; margin-top: -.3rem; border: solid var(--dim); border-width: 0 3px 3px 0; transform: rotate(45deg); }
 .gym-set.is-done { background: var(--ink); color: var(--night); }
 .gym-set.is-done .gym-num { border-color: rgb(8 9 11 / .35); background: none; }
 .gym-set.is-done .gym-num::placeholder { color: #444; }

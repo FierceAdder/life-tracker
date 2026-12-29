@@ -6,6 +6,7 @@ import { useVisibleItems } from '../../data/selectors'
 import { attention, isUrgent } from '../../lib/attention'
 import { addDays, daysBetween, formatDay, formatTime, minutesOf, toDateStr } from '../../lib/dates'
 import { endMinute, nowNext, type Occurrence } from '../../lib/occurrences'
+import { useUndoDone } from '../../modules/shared/ItemList'
 import { Panel, Row, useToast } from '../../ui'
 import { dayInText, hrefFor, when } from './cardParts'
 
@@ -97,16 +98,17 @@ function Attention({ now }: { now: Date }) {
   const toast = useToast()
   const navigate = useNavigate()
   const box = useRef<HTMLDivElement>(null)
+  const undo = useUndoDone()
 
   const save = (item: Item) => store.save('items', item).then(() => true, () => {
     toast('Could not save. Try again.')
     return false
   })
   const tick = async (item: Item) => {
-    if (!await save({ ...item, done: true })) return
-    // The row is gone, so keep keyboard users here rather than at the top of the page.
+    // The row is about to go, so keep keyboard users here. Now, not when the save lands: they may be typing elsewhere by then.
     box.current?.focus()
-    toast('Marked done', () => void save(item))
+    if (!await save({ ...item, done: true })) return
+    toast('Marked done', () => void undo(item).catch(() => toast('Could not undo. Check your connection.')))
   }
 
   return (

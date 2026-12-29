@@ -182,6 +182,20 @@ describe('the synced store', () => {
     expect(await count(a)).toBe(1)
   })
 
+  it('loads rows in the order they were made, which saving again does not change', async () => {
+    const a = await signedIn()
+    // ids that sort the other way round from when they were made
+    const [first, second] = [item('first', { id: `z${newId()}` }), item('second', { id: `a${newId()}` })]
+    await put(a, first.id, 'items', first)
+    await put(a, second.id, 'items', second)
+    const made = async () => (await a.db.from('records').select('created_at').eq('id', first.id).single()).data!.created_at
+    const before = await made()
+    const { result } = await open(a.id)
+    await act(() => result.current.save('items', { ...first, title: 'first, edited' }))
+    expect(await made()).toBe(before)
+    await waitFor(() => expect(result.current.data.items.map(i => i.title)).toEqual(['first, edited', 'second']))
+  })
+
   it('loads all of 1,250 records', async () => {
     const a = await signedIn()
     const rows = Array.from({ length: 1250 }, (_, i) => {

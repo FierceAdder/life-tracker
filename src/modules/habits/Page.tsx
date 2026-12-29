@@ -7,6 +7,7 @@ import { addDays, toDateStr, weekday } from '../../lib/dates'
 import { occurrences } from '../../lib/occurrences'
 import { Button, Panel, useToast } from '../../ui'
 import ItemEditor from '../college/ItemEditor'
+import '../shared/shared.css'
 import './habits.css'
 
 const SHORT = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
@@ -22,8 +23,11 @@ export default function HabitsPage() {
 
   return (
     <div className="habits-page">
-      <h1>Habits</h1>
-      <Panel title="Last 14 days" action={<Button type="button" aria-label="Add habit" onClick={add}>Add</Button>}>
+      <header className="life-head">
+        <h1>Habits</h1>
+        <Button type="button" variant="solid" onClick={add}>Add habit</Button>
+      </header>
+      <Panel title="Last 14 days">
         {items.length ? (
           <>
             <p className="habits-key">

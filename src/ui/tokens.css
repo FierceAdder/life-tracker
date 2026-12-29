@@ -27,6 +27,7 @@
   --tap: 2.75rem; /* 44px: nothing you can press is smaller */
   --rail: 13.5rem;
   --page: 75rem;
+  --column: 48rem; /* every module and tracker page */
 
   /* type */
   --font: 'Albert Sans Variable', system-ui, sans-serif;
