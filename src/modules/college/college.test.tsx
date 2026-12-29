@@ -83,11 +83,34 @@ describe('college page', () => {
 
   it('cancels one class on one date only, with a way back', async () => {
     const user = show()
-    await user.click(button('Cancel DBMS on Today'))
+    expect(panel("This week's classes").queryByRole('button', { name: /^Cancel/ })).not.toBeInTheDocument()
+    await user.click(button(/DBMS.*Today/))
+    await user.click(button('Cancel this class'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(store.data.logs.filter(l => l.status === 'cancelled').map(l => l.date)).toEqual([TODAY])
-    expect(button('Cancel DBMS on Monday')).toBeInTheDocument()
-    await user.click(button('Restore DBMS on Today'))
+    expect(button(/DBMS.*Today/)).toHaveTextContent('Cancelled')
+    expect(button(/DBMS.*Monday/)).not.toHaveTextContent('Cancelled')
+    await user.click(button(/DBMS.*Today/))
+    await user.click(button('Restore this class'))
     expect(store.data.logs.some(l => l.status === 'cancelled')).toBe(false)
+  })
+
+  it('undoes a cancelled class', async () => {
+    const user = show()
+    await user.click(button(/DBMS.*Today/))
+    await user.click(button('Cancel this class'))
+    await user.click(button('Undo'))
+    expect(store.data.logs.some(l => l.status === 'cancelled')).toBe(false)
+  })
+
+  it('edits every week of a class from its sheet, and gives focus back after', async () => {
+    const user = show()
+    const row = button(/DBMS.*Today/)
+    await user.click(row)
+    await user.click(button('Edit all classes'))
+    expect(screen.getByRole('dialog', { name: 'Edit class' })).toBeInTheDocument()
+    await user.click(button('Close'))
+    expect(row).toHaveFocus()
   })
 
   it('ticks an assignment done with Undo', async () => {
@@ -157,9 +180,12 @@ describe('subject page', () => {
 
   it('keeps a cancelled next class visible so it can be restored', async () => {
     const user = show('/subject/dbms')
-    await user.click(button('Cancel DBMS on Today'))
-    expect(button('Restore DBMS on Today')).toBeInTheDocument()
-    expect(button('Cancel DBMS on Monday')).toBeInTheDocument()
+    await user.click(panel('Next class').getByRole('button', { name: /Today/ }))
+    await user.click(button('Cancel this class'))
+    expect(panel('Next class').getByRole('button', { name: /Today.*Cancelled/ })).toBeInTheDocument()
+    expect(panel('Next class').getByRole('button', { name: /Monday/ })).toBeInTheDocument()
+    await user.click(panel('Next class').getByRole('button', { name: /Today/ }))
+    expect(button('Restore this class')).toBeInTheDocument()
   })
 
   it('says when a subject does not exist', () => {

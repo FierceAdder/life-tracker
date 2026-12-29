@@ -10,6 +10,7 @@ Name, semester and credits, next class, assignments (finished ones folded), exam
 
 - A subject can have a short code (up to 12 characters). Lists where space is tight show the code; screen readers still hear the full name.
 - Renaming a subject renames the weekly classes that carry its old name.
+- Pressing a class (in the week list or under Next class) offers "Cancel this class" or "Restore this class", and "Edit all classes". A cancelled class stays listed, struck through.
 - Cancelling a class affects that date only. Cancelled dates before the next class stay listed so they can be restored.
 - Deleting a subject asks first, names what goes with it, and cannot be undone.
 - Deleting one item offers Undo, which also brings back its logs.
@@ -33,4 +34,4 @@ Rules: a title is required. Classes and habits need a weekday; classes also need
 
 ## Files and tests
 
-All in `src/modules/college/`: `Page.tsx`, `SubjectPage.tsx`, `ItemEditor.tsx`, `parts.tsx` (due rows, cancel, subject form), `college.css`. Run `npx vitest run src/modules/college`.
+All in `src/modules/college/`: `Page.tsx`, `SubjectPage.tsx`, `ItemEditor.tsx`, `parts.tsx` (due rows, class sheet, subject form), `college.css`. Run `npx vitest run src/modules/college`.
