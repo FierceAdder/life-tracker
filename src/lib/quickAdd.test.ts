@@ -164,3 +164,10 @@ describe('smaller cases', () => {
     expect(parseQuickAdd('os assignment friday', now, subjects).areaId).toBe('os')
   })
 })
+
+it('finds a subject by its short code as well as its name', () => {
+  const ml: Area = { id: 'ml', module: 'college', name: 'Machine Learning', hidden: false, subject: { semester: 5, credits: 4, grade: null, code: 'CI53' } }
+  const now = new Date(2026, 11, 30, 10)
+  expect(parseQuickAdd('ci53 assignment Friday', now, [ml])).toMatchObject({ areaId: 'ml', kind: 'assignment', date: '2027-01-01' })
+  expect(parseQuickAdd('machine learning exam 5/1', now, [ml])).toMatchObject({ areaId: 'ml', kind: 'exam' })
+})

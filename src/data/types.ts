@@ -17,7 +17,7 @@ export interface Item {
 }
 export interface Area {                               // a subject, or a person's own tracker
   id: string; module: 'college' | 'tracker'; name: string; hidden: boolean
-  subject: { semester: number; credits: number; grade: string | null } | null  // credits 0 = non-credit
+  subject: { semester: number; credits: number; grade: string | null; code?: string } | null  // credits 0 = non-credit; code = short name such as CI53
 }
 export interface ItemLog { id: string; itemId: string; date: DateStr; status: LogStatus } // id = `${itemId}:${date}`
 export interface GradePoint { grade: string; points: number }

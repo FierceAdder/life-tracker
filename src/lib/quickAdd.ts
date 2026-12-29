@@ -89,14 +89,15 @@ function removeSpans(text: string, spans: [number, number][]) {
 
 const findSubject = (text: string, subjects: Area[]) =>
   subjects
-    .filter(s => !s.hidden && s.name.trim())
+    .filter(s => !s.hidden)
+    .flatMap(area => [area.name, area.subject?.code ?? ''].map(name => ({ area, name: name.trim() })))
+    .filter(s => s.name)
     .sort((a, b) => b.name.length - a.name.length)
-    .find(s => {
-      const name = s.name.trim()
+    .find(({ name }) => {
       const common = COMMON_WORDS.includes(name.toLowerCase())
       const word = wholeWord((common ? name.toUpperCase() : name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
       return (common ? new RegExp(word.source, 'u') : word).test(text)
-    })
+    })?.area
 
 /** Reads one typed line by fixed rules (no AI). Rules and examples: docs/guide/quick-add.md. */
 export function parseQuickAdd(text: string, now: Date, subjects: Area[]): {
