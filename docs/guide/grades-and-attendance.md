@@ -48,7 +48,7 @@ Every class counts as attended unless you mark it missed or cancelled. A cancell
 ### Which classes count
 
 - Weekly classes count from their first date or the semester start, whichever is later, until the earliest of the repeat end, the semester end and now.
-- Today's class counts once it has ended. Without an end time, once it has started. Without any time, from tomorrow.
+- A class counts once it has ended. Without an end time, 60 minutes after it starts. Without any time, from the next day. One that runs past midnight counts once it ends the next day.
 - A one-off extra class counts on its date, if that is inside the semester.
 - A semester with no start date counts from the class's first date.
 - Two slots on the same day are two classes.
