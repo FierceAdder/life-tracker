@@ -1,0 +1,86 @@
+/* Timetable upload: the file on one side, what was read from it on the other. */
+.tt-review { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: start; }
+.tt-original, .tt-read { min-width: 0; }
+.tt-read { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+
+.tt-scroll { max-height: 42dvh; overflow: auto; border-radius: var(--r-ctl); background: var(--fill); }
+.tt-scroll img { display: block; max-width: none; height: auto; }
+.tt-pdf { display: block; width: 100%; height: 42dvh; border: 0; border-radius: var(--r-ctl); background: var(--ink); }
+.tt-zoom { display: flex; gap: var(--s2); }
+
+.tt-note { color: var(--dim); font-size: var(--t-s); max-width: 65ch; }
+.tt-note + .tt-file, p + .tt-file { margin-top: var(--s4); }
+.tt-file { display: grid; gap: var(--s1); font-size: var(--t-s); color: var(--mist); }
+.tt-file input::file-selector-button { font: inherit; color: inherit; background: var(--fill-strong); border: 0; border-radius: var(--s2); padding: var(--s1) var(--s3); margin-right: var(--s3); cursor: pointer; }
+.tt-error { margin-top: var(--s3); font-weight: 600; }
+.tt-error::before { content: '! '; }
+.tt-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+.tt-progress { display: block; width: 100%; max-width: 24rem; height: .375rem; margin: var(--s4) 0 var(--s2); }
+
+.tt-day { min-width: 0; margin: var(--s5) 0 0; padding: 0; border: 0; }
+.tt-day legend { padding: 0; font-size: var(--t-m); font-weight: 600; }
+.tt-add { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0; background: none; border: 0; color: var(--dim); font-size: var(--t-s); cursor: pointer; }
+.tt-add:hover { color: var(--ink); }
+
+/* phone: subject on its own line, then start, end and room */
+.tt-row {
+  display: grid;
+  grid-template-columns: var(--tap) minmax(0, 1fr) minmax(0, 1fr) var(--tap);
+  grid-template-areas: 'tick name name remove' '. start end .' '. room room .' '. says says .';
+  gap: var(--s2);
+  align-items: end;
+  padding: var(--s3) 0;
+  border-top: 1px solid var(--hair);
+}
+.tt-tick { grid-area: tick; display: grid; place-items: center; min-height: var(--tap); cursor: pointer; }
+.tt-tick input { width: 1.25rem; height: 1.25rem; margin: 0; cursor: pointer; }
+.tt-name { grid-area: name; }
+.tt-start { grid-area: start; }
+.tt-end { grid-area: end; }
+.tt-room { grid-area: room; }
+.tt-remove { grid-area: remove; }
+.tt-cell { display: grid; gap: var(--s1); min-width: 0; }
+.tt-cell > span { font-size: var(--t-xs); color: var(--dim); }
+.tt-cell .input { padding-inline: var(--s2); min-width: 0; font-variant-numeric: tabular-nums; }
+.tt-says { grid-area: says; font-size: var(--t-s); color: var(--dim); }
+.tt-says:empty { display: none; }
+.tt-strong { color: var(--ink); font-weight: 600; }
+.tt-row.is-off .input { color: var(--dim); background: none; }
+.tt-row.is-unclear .input { border-style: dashed; border-color: var(--ink); }
+
+.tt-subject {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--tap);
+  grid-template-areas: 'code credits remove' 'name name name';
+  gap: var(--s2);
+  align-items: end;
+  padding: var(--s3) 0;
+  border-top: 1px solid var(--hair);
+}
+.tt-subject:first-of-type { margin-top: var(--s3); }
+.tt-subject .field { margin: 0; min-width: 0; }
+.tt-subject .field:nth-child(1) { grid-area: code; }
+.tt-subject .field:nth-child(2) { grid-area: name; }
+.tt-subject .field:nth-child(3) { grid-area: credits; }
+.tt-subject .icon-btn { grid-area: remove; }
+.tt-term { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--s3); }
+.tt-term .field { margin: 0; min-width: 0; }
+.tt-term ~ p { margin-top: var(--s3); }
+
+@media (min-width: 620px) {
+  .tt-row {
+    grid-template-columns: var(--tap) minmax(5rem, 1.2fr) 7rem 7rem minmax(5rem, 1fr) var(--tap);
+    grid-template-areas: 'tick name start end room remove' '. says says says says says';
+  }
+  /* the clock button would clip a 12-hour time; typing and arrow keys still work */
+  .tt-cell input[type='time']::-webkit-calendar-picker-indicator { display: none; }
+  .tt-subject { grid-template-columns: 7rem minmax(0, 1fr) 5.5rem var(--tap); grid-template-areas: 'code name credits remove'; }
+}
+
+/* laptop: the file stays in view while you check the rows */
+@media (min-width: 1200px) {
+  .tt-review:not(.tt-typed) { grid-template-columns: minmax(0, 1fr) minmax(0, 40rem); }
+  .tt-original { position: sticky; top: var(--s5); }
+  .tt-scroll { max-height: calc(100dvh - 10rem); }
+  .tt-pdf { height: calc(100dvh - 10rem); }
+}
