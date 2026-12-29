@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => ({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     include: mode === 'db' ? [dbTests] : configDefaults.include,
-    exclude: [...configDefaults.exclude, 'e2e/**', ...(mode === 'db' ? [] : [dbTests])],
+    exclude: [...configDefaults.exclude, 'e2e/**', '.worktrees/**', ...(mode === 'db' ? [] : [dbTests])],
     passWithNoTests: mode === 'db',
   },
 }))
