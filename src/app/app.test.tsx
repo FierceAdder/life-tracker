@@ -19,7 +19,6 @@ vi.mock('../data/supabaseClient', () => ({
   storedUser: () => null,
   supabase: {
     auth: {
-      getSession: async () => ({ data: { session: null }, error: null }),
       onAuthStateChange(listener: typeof h.listener) {
         h.listener = listener
         listener('INITIAL_SESSION', h.session)
