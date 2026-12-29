@@ -1,0 +1,71 @@
+// Shared by every screen and both stores. Only the coordinator changes this file.
+export type DateStr = string            // 'YYYY-MM-DD', local
+export type ModuleId = 'college' | 'contests' | 'events' | 'goals' | 'quests' | 'habits' | 'gym'
+export type ModuleKey = ModuleId | 'tracker'
+export type ItemKind = 'class' | 'assignment' | 'exam' | 'resource' | 'contest' | 'event' | 'goal' | 'quest' | 'habit' | 'task'
+export type LogStatus = 'done' | 'missed' | 'cancelled'
+
+export interface Repeat { days: number[]; until: DateStr | null }  // weekly; 0 = Sunday
+export interface Item {
+  id: string; module: ModuleKey; areaId: string | null; kind: ItemKind; title: string
+  date: DateStr | null; endDate: DateStr | null       // for repeats, date is the first day
+  time: number | null; endTime: number | null         // minutes since midnight
+  repeat: Repeat | null; done: boolean
+  place: string; url: string; note: string
+  progress: { have: number; target: number; unit: string } | null
+  source: 'user' | 'google'
+}
+export interface Area {                               // a subject, or a person's own tracker
+  id: string; module: 'college' | 'tracker'; name: string; hidden: boolean
+  subject: { semester: number; credits: number; grade: string | null } | null  // credits 0 = non-credit
+}
+export interface ItemLog { id: string; itemId: string; date: DateStr; status: LogStatus } // id = `${itemId}:${date}`
+export interface GradePoint { grade: string; points: number }
+export interface Semester { number: number; start: DateStr | null; end: DateStr | null; manual: { sgpa: number; credits: number } | null }
+export interface SetEntry { exerciseId: string; weight: number; reps: number; done: boolean }
+export interface Exercise { id: string; name: string; muscles: string[] }
+export interface Routine { id: string; name: string; exercises: { exerciseId: string; sets: number }[] }
+export interface Workout { id: string; routineId: string | null; name: string; date: DateStr; startedAt: number; endedAt: number | null; sets: SetEntry[] }
+export interface LaptopCard { i: string; x: number; y: number; w: number; h: number }
+export interface PhoneCard { i: string; size: 'small' | 'large' }
+export interface Profile {
+  name: string; setupDone: boolean; modules: ModuleId[]
+  gradeScale: GradePoint[]; attendance: { on: boolean; target: number }
+  semesters: Semester[]; currentSemester: number
+  weightUnit: 'kg' | 'lb'; customExercises: Exercise[]
+  layout: { laptop: LaptopCard[]; phone: PhoneCard[] } | null   // null = default
+  googleCalendars: { id: string; name: string; module: ModuleId; shown: boolean }[]
+}
+export interface Data { profile: Profile; items: Item[]; areas: Area[]; logs: ItemLog[]; routines: Routine[]; workouts: Workout[] }
+export type Collection = 'items' | 'areas' | 'logs' | 'routines' | 'workouts'
+export interface Store {
+  status: 'loading' | 'ready' | 'offline'; data: Data
+  save<C extends Collection>(c: C, row: Data[C][number]): Promise<void>   // insert or replace by id; rejects on failure
+  remove(c: Collection, id: string): Promise<void>                        // removing an item removes its logs; removing an area removes its items
+  saveProfile(patch: Partial<Profile>): Promise<void>
+}
+
+export const DEFAULT_PROFILE: Profile = {
+  name: '',
+  setupDone: false,
+  modules: ['college', 'contests', 'events', 'goals', 'quests', 'habits', 'gym'],
+  gradeScale: [
+    { grade: 'O', points: 10 }, { grade: 'A+', points: 9 }, { grade: 'A', points: 8 }, { grade: 'B+', points: 7 },
+    { grade: 'B', points: 6 }, { grade: 'C', points: 5 }, { grade: 'P', points: 4 }, { grade: 'F', points: 0 },
+  ],
+  attendance: { on: false, target: 75 },
+  semesters: [],
+  currentSemester: 1,
+  weightUnit: 'kg',
+  customExercises: [],
+  layout: null,
+  googleCalendars: [],
+}
+
+export function newItem(patch: Partial<Item> & Pick<Item, 'module' | 'kind' | 'title'>): Item {
+  return {
+    id: crypto.randomUUID(), areaId: null, date: null, endDate: null, time: null, endTime: null,
+    repeat: null, done: false, place: '', url: '', note: '', progress: null, source: 'user',
+    ...patch,
+  }
+}
