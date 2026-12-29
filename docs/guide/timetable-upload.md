@@ -25,6 +25,8 @@ Reading works only on the laptop running the app (`npm run dev`), with the `clau
 - A subject is matched by code or name, ignoring case and spaces, within the same semester. A subject you already have keeps its name, credits and grade; only a missing code is filled in.
 - Every subject in the list is saved, even one with no class. Blank credits are saved as 0 (non-credit).
 - A class is matched by subject, day and start time, so importing twice adds nothing and a new room updates the class. A blank room keeps the old one.
+- Two rows with the same subject, day and start but different rooms or end times (lab batches) are two classes. Identical rows are one.
+- A new semester end also moves that semester's classes that ended on the old date, even ones not in this file. Weekly events are not moved.
 - Uploading never deletes. If a class moved to another time, remove the old one yourself.
 - If a class you set up on several days differs on one of them, that day becomes a class of its own.
 - If saving fails partway, press Confirm again; nothing is added twice.

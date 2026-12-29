@@ -102,7 +102,7 @@ Each brings its own panels, so never mount one inside a `Panel`. Test them with 
 
 ### Settings
 
-- Semester dates belong to the current semester. Change the current semester to edit another one's. The end must be after the start.
+- Semester dates belong to the current semester. Change the current semester to edit another one's. The end must be after the start. Saving a new end date moves the weekly classes of that semester that ended on the old date; classes you ended on another day stay. If only some could be saved, it says so: press "Save dates" again.
 - The attendance target is 1 to 100.
 - Grade names must be present and different (ignoring capitals), points 0 to 100, and at least one grade must remain. Nothing changes until **Save grade scale**.
 - Renaming a grade renames it on your subjects too.

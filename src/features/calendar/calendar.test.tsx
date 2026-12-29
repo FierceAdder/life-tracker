@@ -73,14 +73,14 @@ it('strikes through a cancelled class, which can be restored for that date only'
   expect(store.data.logs).toContainEqual(expect.objectContaining({ date: TODAY, status: 'cancelled' }))
   expect(dbms()).toHaveClass('is-cancelled')
   await user.click(dbms())
-  await user.click(button('Restore'))
+  await user.click(button('Restore this class'))
   expect(dbms()).not.toHaveClass('is-cancelled')
 })
 
-it('edits the whole weekly class from Edit all', async () => {
+it('edits the whole weekly class from Edit all classes', async () => {
   const user = show()
   await user.click(day(/^Wednesday 30/).getByRole('button', { name: /DBMS, 09:00/ }))
-  await user.click(button('Edit all'))
+  await user.click(button('Edit all classes'))
   expect(screen.getByRole('dialog', { name: 'Edit class' })).toBeInTheDocument()
 })
 
@@ -166,4 +166,13 @@ it('starts a new item from an empty slot with that date and time', async () => {
 it('puts overlapping items side by side', () => {
   expect(lanes([{ start: 540, end: 600 }, { start: 570, end: 630 }, { start: 600, end: 660 }, { start: 700, end: 760 }]))
     .toEqual([{ lane: 0, of: 2 }, { lane: 1, of: 2 }, { lane: 0, of: 2 }, { lane: 0, of: 1 }])
+})
+
+it('gives focus back to the class after Edit all classes is closed', async () => {
+  const user = show()
+  const dbms = day(/^Wednesday 30/).getByRole('button', { name: /DBMS, 09:00/ })
+  await user.click(dbms)
+  await user.click(button('Edit all classes'))
+  await user.click(within(screen.getByRole('dialog', { name: 'Edit class' })).getByRole('button', { name: 'Close' }))
+  expect(dbms).toHaveFocus()
 })

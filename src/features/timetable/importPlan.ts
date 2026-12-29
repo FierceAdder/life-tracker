@@ -19,6 +19,18 @@ export function listed(printed: string, subjects: TimetableSubject[]): Timetable
   return subjects.find(s => same([s.code, s.name], [printed]))
 }
 
+/**
+ * The semester's classes that still end on `from`, moved to end on `to`. One the person ended on another
+ * day is left alone, and so is everything when either date is unset.
+ */
+export function movedClasses(data: Data, number: number, from: DateStr | null | undefined, to: DateStr | null): Item[] {
+  if (!from || !to || from === to) return []
+  const subjects = new Set(data.areas.filter(a => a.subject?.semester === number).map(a => a.id))
+  return data.items
+    .filter(i => i.kind === 'class' && i.source === 'user' && i.repeat?.until === from && subjects.has(i.areaId ?? ''))
+    .map(i => ({ ...i, repeat: { ...i.repeat!, until: to } }))
+}
+
 export function planImport(rows: TimetableRow[], subjects: TimetableSubject[], data: Data, semester: Semester): { areas: Area[]; items: Item[]; updated: number; added: number } {
   const areas = new Map(data.areas.map(a => [a.id, a]))
   const items = new Map(data.items.map(i => [i.id, i]))
@@ -48,19 +60,44 @@ export function planImport(rows: TimetableRow[], subjects: TimetableSubject[], d
   for (const s of subjects) if (s.code.trim() || s.name.trim()) area(s.code.trim(), s.name.trim(), s.credits)
 
   const until = semester.end
-  for (const r of rows) {
+  const put = (item: Item) => {
+    items.set(item.id, item)
+    changed.add(item.id)
+  }
+  movedClasses(data, semester.number, data.profile.semesters.find(s => s.number === semester.number)?.end, until).forEach(put)
+
+  const read = rows.map(r => {
     const title = r.subject.trim()
     const subject = listed(title, subjects)
     const mine = r.isSubject ? area(subject?.code.trim() ?? '', subject?.name.trim() || (subject ? '' : title), subject?.credits ?? null) : null
-    const first = addDays(semester.start!, (r.day - weekday(semester.start!) + 7) % 7)
-    const found = [...items.values()].find(i =>
-      i.repeat?.days.includes(r.day) && i.time === r.start && i.source === 'user' && (mine
+    return { r, title, mine }
+  })
+  // A row printed twice is one class. Two rooms at the same time (lab batches) are two.
+  const unique = [...new Map(read.map(x =>
+    [JSON.stringify([x.mine?.id ?? norm(x.title), x.r.day, x.r.start, x.r.end, x.r.place.trim()]), x])).values()]
+
+  // Rows match only what was already saved, and each saved class day answers to one row.
+  const taken = new Set<string>()
+  const matched = new Map<typeof unique[number], string>()
+  const match = (x: typeof unique[number], exact: boolean) => {
+    const { r, title, mine } = x
+    const found = data.items.find(i =>
+      !taken.has(`${i.id}:${r.day}`) && i.repeat?.days.includes(r.day) && i.time === r.start && i.source === 'user' && (mine
         ? i.module === 'college' && i.kind === 'class' && i.areaId === mine.id
-        : i.module === 'events' && i.kind === 'event' && same([i.title], [title])))
-    const put = (item: Item) => {
-      items.set(item.id, item)
-      changed.add(item.id)
-    }
+        : i.module === 'events' && i.kind === 'event' && same([i.title], [title])) &&
+      (!exact || ((!r.place.trim() || i.place === r.place.trim()) && i.endTime === r.end)))
+    if (!found) return
+    taken.add(`${found.id}:${r.day}`)
+    matched.set(x, found.id)
+  }
+  // Unchanged rows claim their class first, so a changed one cannot take it from them.
+  unique.forEach(x => match(x, true))
+  unique.forEach(x => { if (!matched.has(x)) match(x, false) })
+
+  for (const x of unique) {
+    const { r, title, mine } = x
+    const first = addDays(semester.start!, (r.day - weekday(semester.start!) + 7) % 7)
+    const found = items.get(matched.get(x) ?? '')
     const fresh = () => newItem({
       module: mine ? 'college' : 'events', kind: mine ? 'class' : 'event', areaId: mine?.id ?? null, title: mine?.name ?? title,
       date: first, time: r.start, endTime: r.end, repeat: { days: [r.day], until }, place: r.place.trim(),

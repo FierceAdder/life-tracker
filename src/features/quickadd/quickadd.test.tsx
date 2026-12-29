@@ -169,3 +169,21 @@ it('opens in a sheet for the Add button, focused, and closes after saving so Und
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(button('Undo')).toBeInTheDocument()
 })
+
+it('does not save while the day is half typed', async () => {
+  const user = show()
+  await user.type(box(), 'Call home Friday')
+  Object.defineProperty(screen.getByLabelText(/^Day/), 'validity', { value: { badInput: true } })
+  await user.click(button('Save'))
+  expect(screen.getByRole('alert')).toHaveTextContent('Enter the whole day and time')
+  expect(added()).toHaveLength(0)
+})
+
+it("picks this semester's subject when two semesters share a name", async () => {
+  const data = sampleData(TODAY)
+  const dbms = data.areas.find(a => a.id === 'dbms')!
+  data.areas.unshift({ ...dbms, id: 'old-dbms', subject: { ...dbms.subject!, semester: 1 } })
+  const user = show(data)
+  await user.type(box(), 'DBMS assignment Friday{Enter}')
+  expect(added()).toMatchObject([{ areaId: 'dbms' }])
+})

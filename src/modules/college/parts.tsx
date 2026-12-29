@@ -1,11 +1,14 @@
 // Pieces the College page and the subject page share.
 import { useRef, useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { useStore } from '../../data/StoreContext'
+import { useLatestData, useStore } from '../../data/StoreContext'
 import { newId, type Area, type Item } from '../../data/types'
 import { daysBetween, formatDay, formatTime, minutesOf, toDateStr } from '../../lib/dates'
 import { endMinute, type Occurrence } from '../../lib/occurrences'
 import { Button, Field, Row, Sheet, useToast } from '../../ui'
+
+/** After a failed submit, once its errors are on screen. */
+export const focusFirstInvalid = (form: HTMLElement) => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
 
 /** "today" and "tomorrow" read better in the middle of a sentence; weekdays and dates keep their capital. */
 export const dayInText = (date: string, today: string) => formatDay(date, today).replace(/^(Today|Tomorrow|Yesterday)$/, d => d.toLowerCase())
@@ -35,6 +38,7 @@ type RowProps = { item: Item; subject?: Area; onOpen: (item: Item) => void }
 /** An assignment or exam, saying in words when it is due. Colour only repeats what the words say. */
 export function DueRow({ item, subject, onOpen }: RowProps) {
   const store = useStore()
+  const latest = useLatestData()
   const toast = useToast()
   const now = new Date()
   const today = toDateStr(now)
@@ -57,7 +61,9 @@ export function DueRow({ item, subject, onOpen }: RowProps) {
   const toggle = () => {
     store.save('items', { ...item, done: !item.done }).then(
       () => toast(item.done ? 'Marked not done' : 'Marked done', () => {
-        store.save('items', item).catch(() => toast('Could not undo. Check your connection.'))
+        // Only `done` goes back, and only if the item is still there: it may have been changed or deleted since.
+        const current = latest.current.items.find(i => i.id === item.id)
+        if (current) store.save('items', { ...current, done: item.done }).catch(() => toast('Could not undo. Check your connection.'))
       }),
       () => toast('Could not save. Check your connection.'),
     )
@@ -82,6 +88,7 @@ type ClassProps = { occurrence: Occurrence; onClose: () => void; onEdit: (item: 
 /** What can be done with one date of a weekly class. */
 export function ClassSheet({ occurrence: { item, date, time, endTime, status }, onClose, onEdit }: ClassProps) {
   const store = useStore()
+  const latest = useLatestData()
   const toast = useToast()
   const id = `${item.id}:${date}`
   const cancelled = status === 'cancelled'
@@ -101,6 +108,7 @@ export function ClassSheet({ occurrence: { item, date, time, endTime, status }, 
     }
     store.save('logs', { id, itemId: item.id, date, status: 'cancelled' }).then(
       () => toast(`Cancelled ${short} on ${dayInText(date, today)}`, () => {
+        if (!latest.current.items.some(i => i.id === item.id)) return
         // Attendance may already have marked this day: put that back rather than dropping it.
         ;(before ? store.save('logs', before) : store.remove('logs', id)).catch(failed)
       }),
@@ -141,12 +149,13 @@ export function SubjectSheet({ subject, onClose }: { subject?: Area; onClose: ()
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (busy.current) return
+    const form = e.currentTarget as HTMLElement
     const found: typeof errors = {}
     if (!name.trim()) found.name = 'Add a name'
     if (!Number.isInteger(Number(semester)) || Number(semester) < 1) found.semester = 'Use a whole number, 1 or more'
     if (!credits || !(Number(credits) >= 0)) found.credits = 'Add the credits, or 0 for a non-credit subject'
-    setErrors(found)
-    if (Object.keys(found).length) return
+    flushSync(() => setErrors(found))
+    if (Object.keys(found).length) return focusFirstInvalid(form)
     busy.current = true
     try {
       await store.save('areas', {

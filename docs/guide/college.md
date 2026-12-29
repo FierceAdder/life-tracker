@@ -13,7 +13,9 @@ Name, semester and credits, next class, assignments (finished ones folded), exam
 - Pressing a class (in the week list or under Next class) offers "Cancel this class" or "Restore this class", and "Edit all classes". A cancelled class stays listed, struck through.
 - Cancelling a class affects that date only. Cancelled dates before the next class stay listed so they can be restored.
 - Deleting a subject asks first, names what goes with it, and cannot be undone.
-- Deleting one item offers Undo, which also brings back its logs.
+- If deleting a subject fails, it comes back and a message says so.
+- Deleting one item offers Undo, which also brings back its logs, unless its subject has been deleted since.
+- Undo after marking done changes only "done", and does nothing if the item has been deleted.
 
 ## Editing any item
 
@@ -30,7 +32,7 @@ College assignments, exams, resources and classes have a Subject picker (this se
 
 Keep the item in state so its id stays the same: the editor treats an id the store does not have as new. It opens its own sheet, shows the fields that fit the kind and leaves the other fields as they were. `ToastProvider` must be above it.
 
-Rules: a title is required. Classes and habits need a weekday; classes also need a first day. A time needs a date (where the kind has one). End time must be after start unless there is a later end date. Last day and end date cannot be before the first. A link without `http` gets `https://`; anything but http and https is refused (`cleanUrl`). Closing with unsaved changes asks first. Items from Google Calendar open read-only.
+Rules: a title is required. Classes and habits need a weekday; classes also need a first day. A time needs a date (where the kind has one). End time must be after start unless there is a later end date. Last day and end date cannot be before the first. A link without `http` gets `https://`; anything but http and https is refused (`cleanUrl`). A new weekly class gets its subject's semester end as Last day (when that date is set and not past); change or clear it freely, and a cleared one repeats with no end. A half-typed date or time stops Save. A failed Save moves to the first field to fix. Closing with unsaved changes asks first. Items from Google Calendar open read-only.
 
 ## Files and tests
 

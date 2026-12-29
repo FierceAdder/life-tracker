@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useStore } from '../../data/StoreContext'
-import { newId, newItem, type DateStr, type ItemKind, type ModuleId } from '../../data/types'
+import { newId, newItem, type Area, type DateStr, type ItemKind, type ModuleId } from '../../data/types'
 import { formatDay, formatTime, toDateStr } from '../../lib/dates'
 import { parseQuickAdd } from '../../lib/quickAdd'
 import { dayInText } from '../../modules/college/parts'
@@ -35,7 +35,9 @@ export default function QuickAdd() {
   const now = new Date()
   const today = toDateStr(now)
   const { profile, areas } = store.data
-  const subjects = areas.filter(a => a.module === 'college' && !a.hidden)
+  // This semester's first: the reader takes the first of two subjects with the same name.
+  const current = (a: Area) => Number(a.subject?.semester === profile.currentSemester)
+  const subjects = areas.filter(a => a.module === 'college' && !a.hidden).sort((a, b) => current(b) - current(a))
   const parsed = parseQuickAdd(text, now, subjects)
   const offered = MODULES.filter(m => profile.modules.includes(m.id) && !NOT_OFFERED.includes(m.id))
   const module = [edits.module, parsed.module, 'events', 'quests', offered[0]?.id]
@@ -101,6 +103,8 @@ export default function QuickAdd() {
     if (busy.current) return
     if (!title.trim()) return setError('Add a few words')
     if (!module) return setError('Switch on a module in Settings first')
+    // A half-typed day or time reads as empty, which would save without it.
+    if ([...(e.currentTarget as HTMLElement).querySelectorAll('input')].some(i => i.validity.badInput)) return setError('Enter the whole day and time')
     busy.current = true
     setSaving(true)
     clearMessages()

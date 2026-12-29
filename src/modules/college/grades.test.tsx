@@ -43,9 +43,10 @@ function classes(held: number, missed: number, profile: Partial<Data['profile']>
 }
 
 let store: Store
-function show(initial: Data, ui: React.ReactNode) {
+function show(initial: Data, ui: React.ReactNode, wrap?: (real: Store) => Store) {
   function Harness() {
-    store = useMemoryStore(initial)
+    const real = useMemoryStore(initial)
+    store = wrap ? wrap(real) : real
     return <StoreProvider store={store}><ToastProvider><MemoryRouter>{ui}</MemoryRouter></ToastProvider></StoreProvider>
   }
   return render(<Harness />)
@@ -251,5 +252,41 @@ describe('attendance', () => {
     expect(screen.getByRole('button', { name: 'No classes today' })).toBeDisabled()
     await click('Undo')
     expect(store.data.logs).toEqual(before)
+  })
+})
+
+describe('review fixes', () => {
+  it('shows a failed past semester inside its sheet', async () => {
+    show(data(), <Grades />, real => ({ ...real, saveProfile: async () => { throw new Error('offline') } }))
+    await click('Add a past semester')
+    type('Semester number', '1')
+    type('SGPA', '8')
+    type('Credits', '20')
+    await click('Add semester')
+    expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent('Could not save the semester')
+  })
+
+  it('moves classes to a new semester end, says so when that fails partway, and finishes on a second try', async () => {
+    const weekly = (id: string, until: string) => newItem({
+      id, module: 'college', kind: 'class', areaId: 'os', title: 'OS', date: '2026-12-01', time: 540, repeat: { days: [2], until },
+    })
+    let saves = 0
+    show(data(
+      { areas: [subject('os', 'Operating Systems', 4)], items: [weekly('a', '2027-04-30'), weekly('b', '2027-04-30'), weekly('early', '2027-02-01')] },
+      { semesters: [{ number: 2, start: '2026-12-01', end: '2027-04-30', manual: null }] },
+    ), <CollegeSettings />, real => ({
+      ...real,
+      async save(c, row) {
+        if (c === 'items' && ++saves === 2) throw new Error('offline')
+        await real.save(c, row)
+      },
+    }))
+    const ends = () => store.data.items.map(i => i.repeat!.until)
+    type('Semester ends', '2027-05-14')
+    await click('Save dates')
+    expect(screen.getByText('Not every class got the new end date. Save again.')).toBeInTheDocument()
+    await click('Save dates')
+    expect(ends()).toEqual(['2027-05-14', '2027-05-14', '2027-02-01'])
+    expect(store.data.profile.semesters[0].end).toBe('2027-05-14')
   })
 })

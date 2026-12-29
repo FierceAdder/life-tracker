@@ -7,7 +7,8 @@ Quick add sits at the top of every page on a laptop. On a phone, Add in the bott
 As you type, it shows how the line was read: title, day, time, where it goes, and the subject for college. Each part can be changed. A part changed by hand stays that way while you keep typing, until the box is emptied. Enter or Save adds the item, and the toast offers Undo.
 
 - `/` moves to the box on a laptop, unless you are typing in a field or a sheet is open. Escape hides the reading and keeps the text.
-- An empty title is not saved.
+- An empty title is not saved, nor is a half-typed day or time.
+- When subjects in two semesters share a name, the current semester's one is picked.
 - Only switched-on modules are offered, never gym or habits. If the line points at a module that is off, it goes to Events, else Side quests, else the first one on.
 - Changing the module changes the kind: college assignment, contests contest, goals goal, quests side quest, events event (task without a date). The module the line pointed at keeps the kind that was read, so an exam stays an exam.
 - Setting a time on an item with no day sets today. Clearing the day clears the time.

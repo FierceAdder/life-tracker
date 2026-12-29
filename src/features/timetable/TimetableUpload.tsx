@@ -1,5 +1,5 @@
 // Upload a timetable, check what was read, confirm. Nothing is saved before Confirm.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useStore } from '../../data/StoreContext'
 import { newId } from '../../data/types'
 import { formatDay, formatTime, toDateStr } from '../../lib/dates'
@@ -107,12 +107,13 @@ export default function TimetableUpload() {
         pending.current = { from, plan, message: summary(plan, new Set(data.items.map(i => i.id))) }
       }
       const { plan, message } = pending.current
+      for (const area of plan.areas) await save('areas', area)
+      for (const item of plan.items) await save('items', item)
+      // The dates last: until they are saved, a retry still knows which classes carried the old end.
       await saveProfile({
         semesters: [...data.profile.semesters.filter(s => s.number !== number), semester].sort((a, b) => a.number - b.number),
         currentSemester: Math.max(number, data.profile.currentSemester),
       })
-      for (const area of plan.areas) await save('areas', area)
-      for (const item of plan.items) await save('items', item)
       pending.current = null
       setDraft(null)
       setStage({ at: 'done', message, ended: d.end < today ? d.end : null })
@@ -258,6 +259,9 @@ function ClassRow({ row, match, unlisted, onChange, onRemove }: {
   row: Row; match?: string; unlisted: boolean; onChange: (patch: Partial<Row>) => void; onRemove: () => void
 }) {
   const wrong = row.include ? problem(row) : null
+  const wrongId = useId()
+  // Ties the message to the field it is about.
+  const flag = (bad: boolean) => (wrong && bad ? { 'aria-invalid': true, 'aria-describedby': wrongId } : {})
   const name = row.subject || 'new class'
   return (
     <div className={['tt-row', !row.include && 'is-off', row.unclear && 'is-unclear'].filter(Boolean).join(' ')}>
@@ -265,13 +269,13 @@ function ClassRow({ row, match, unlisted, onChange, onRemove }: {
         <input type="checkbox" checked={row.include} aria-label={`Include ${name}`} onChange={e => onChange({ include: e.target.checked })} />
       </label>
       <label className="tt-cell tt-name"><span>Subject</span>
-        <input className="input" value={row.subject} maxLength={80} autoComplete="off" onChange={e => onChange({ subject: e.target.value })} />
+        <input className="input" {...flag(!row.subject.trim())} value={row.subject} maxLength={80} autoComplete="off" onChange={e => onChange({ subject: e.target.value })} />
       </label>
       <label className="tt-cell tt-start"><span>Start</span>
-        <input className="input" type="time" value={toValue(row.start)} onChange={e => onChange({ start: toMinutes(e.target.value) })} />
+        <input className="input" type="time" {...flag(!!row.subject.trim() && row.start < 0)} value={toValue(row.start)} onChange={e => onChange({ start: toMinutes(e.target.value) })} />
       </label>
       <label className="tt-cell tt-end"><span>End</span>
-        <input className="input" type="time" value={toValue(row.end)} onChange={e => onChange({ end: toMinutes(e.target.value) })} />
+        <input className="input" type="time" {...flag(!!row.subject.trim() && row.start >= 0 && row.end <= row.start)} value={toValue(row.end)} onChange={e => onChange({ end: toMinutes(e.target.value) })} />
       </label>
       <label className="tt-cell tt-room"><span>Room</span>
         <input className="input" value={row.place} maxLength={60} autoComplete="off" onChange={e => onChange({ place: e.target.value })} />
@@ -282,7 +286,7 @@ function ClassRow({ row, match, unlisted, onChange, onRemove }: {
         {unlisted && <p>Not in the subject list, so it is added under this name.</p>}
         {!row.isSubject && <p>Not a subject. Tick it to add a weekly event.</p>}
         {row.unclear && <p className="tt-strong">Hard to read. Check this against your file.</p>}
-        {wrong && <p className="tt-strong">{wrong}</p>}
+        {wrong && <p className="tt-strong" id={wrongId}>{wrong}</p>}
       </div>
     </div>
   )

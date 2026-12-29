@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('../data/supabaseClient', () => ({
+  storedUser: () => null,
   supabase: {
     auth: {
       getSession: async () => ({ data: { session: null }, error: null }),
@@ -24,6 +25,8 @@ vi.mock('../data/supabaseClient', () => ({
         listener('INITIAL_SESSION', h.session)
         return { data: { subscription: { unsubscribe() {} } } }
       },
+      // Only Google Calendar asks here; an error makes it leave things alone.
+      async getSession() { return { data: { session: null }, error: new Error('no server') } },
       async signOut() { h.listener('SIGNED_OUT', null); return { error: null } },
       signInWithOAuth: h.oauth,
     },
@@ -34,6 +37,7 @@ vi.mock('../data/supabaseClient', () => ({
 vi.mock('../data/supabaseStore', async () => {
   const { useMemoryStore } = await import('../data/memoryStore')
   return {
+    hasCachedData: () => false,
     useSupabaseStore(userId: string): Store {
       const store = useMemoryStore(h.data[userId])
       return {

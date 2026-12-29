@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useStore } from '../../data/StoreContext'
+import { movedClasses } from '../../features/timetable/importPlan'
 import { DEFAULT_PROFILE, type GradePoint, type Profile } from '../../data/types'
 import { Button, Field, Icon, Panel, Sheet, useToast } from '../../ui'
 import { plural, withSemester } from './Grades'
@@ -35,7 +36,9 @@ function useSaveProfile() {
 }
 
 function SemesterSettings() {
-  const { profile } = useStore().data
+  const store = useStore()
+  const toast = useToast()
+  const { profile } = store.data
   const save = useSaveProfile()
   const number = profile.currentSemester
   const saved = profile.semesters.find(s => s.number === number)
@@ -50,6 +53,12 @@ function SemesterSettings() {
     if ([...e.currentTarget.querySelectorAll('input')].some(i => i.validity.badInput)) return setError('Enter the whole date.')
     if (value.start && value.end && value.end <= value.start) return setError('The end date must be after the start date.')
     setError('')
+    // Classes first: while the old end is still saved, "Save dates" again finds the ones that were missed.
+    try {
+      for (const item of movedClasses(store.data, number, saved?.end, value.end || null)) await store.save('items', item)
+    } catch {
+      return toast('Not every class got the new end date. Save again.')
+    }
     const semesters = withSemester(profile.semesters, number, { start: value.start || null, end: value.end || null })
     if (await save({ semesters }, 'Dates saved')) setDraft(null)
   }
