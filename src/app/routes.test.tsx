@@ -21,7 +21,7 @@ function Harness({ path, modules }: { path: string; modules?: ModuleId[] }) {
 const page = () => within(screen.getByRole('main'))
 
 it.each([
-  ['/', 'Dashboard'],
+  ['/', 'Needs attention'],
   ['/calendar', 'CalendarPage'],
   ['/m/gym', 'GymPage'],
   ['/m/college', 'CollegePage'],
@@ -35,5 +35,5 @@ it.each([
 
 it.each(['/m/nothing', '/m/gym', '/subject/dbms'])('%s goes to the dashboard when there is nothing to show', path => {
   render(<Harness path={path} modules={[]} />)
-  expect(page().getByText('Dashboard')).toBeInTheDocument()
+  expect(page().getByText('Needs attention')).toBeInTheDocument()
 })
