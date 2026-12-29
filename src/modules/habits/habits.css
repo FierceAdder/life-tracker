@@ -1,0 +1,44 @@
+/* Habits page. Tokens only. */
+.habits-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-content: start; }
+.habits-empty, .habits-count, .habits-key { color: var(--dim); font-size: var(--t-s); }
+.habits-key { display: flex; flex-wrap: wrap; column-gap: var(--s4); }
+.habits-key span { display: inline-flex; align-items: center; gap: var(--s2); }
+.habits-list, .habits-days { list-style: none; margin: 0; padding: 0; }
+
+.habits-habit { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); padding: var(--s4) 0; border-bottom: 1px solid var(--hair); }
+.habits-habit:last-child { border-bottom: 0; padding-bottom: 0; }
+.habits-title { min-height: var(--tap); max-width: 100%; padding: 0; background: none; border: 0; border-radius: var(--s2); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.habits-title:hover { text-decoration: underline; }
+.habits-habit .habits-count { margin-top: calc(var(--s2) * -1); }
+
+/* two weeks of seven; one line when there is room. Negative margin buys the seven columns their 44px on a phone. */
+.habits-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: var(--s1); margin-inline: calc(var(--s2) * -1); }
+.habits-day {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--s1);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--r-ctl);
+  color: var(--dim);
+  font-size: var(--t-xs);
+}
+button.habits-day { cursor: pointer; }
+button.habits-day:hover { background: var(--fill-strong); }
+.is-today .habits-day { background: var(--fill); color: var(--ink); font-weight: 600; }
+.is-today button.habits-day:hover { background: var(--fill-strong); }
+
+/* shape tells them apart: a short dash, a ring, a filled circle. Borders survive forced colours. */
+.habits-mark { display: grid; place-items: center; flex: none; width: 1.25rem; height: 1.25rem; }
+.habits-mark::before { content: ''; width: .5rem; border-top: 2px solid var(--dim); }
+.habits-mark.is-planned::before { width: 1.25rem; height: 1.25rem; border: 1.5px solid var(--mist); border-radius: 50%; }
+.habits-mark.is-done::before { width: 0; height: 0; border: .625rem solid var(--ink); border-radius: 50%; }
+
+@media (min-width: 1150px) {
+  .habits-habit { grid-template-columns: minmax(0, 1fr) minmax(0, 42rem); align-items: center; gap: var(--s5); }
+  .habits-days { grid-template-columns: repeat(14, minmax(0, 1fr)); margin-inline: 0; }
+}
