@@ -4,6 +4,7 @@ import { useVisibleItems } from '../../data/selectors'
 import { newItem } from '../../data/types'
 import { toDateStr } from '../../lib/dates'
 import { Panel } from '../../ui'
+import AheadSide from '../shared/AheadSide'
 import { Agenda, clock, countdown, day, length, ModulePage, type Entry } from '../shared/ItemList'
 
 export default function ContestsPage() {
@@ -21,7 +22,8 @@ export default function ContestsPage() {
   }
 
   return (
-    <ModulePage title="Contests" add="Add contest" blank={() => newItem({ module: 'contests', kind: 'contest', title: '' })}>
+    <ModulePage title="Contests" add="Add contest" blank={() => newItem({ module: 'contests', kind: 'contest', title: '' })}
+      side={<AheadSide items={items} now={now} />}>
       {open => (
         <>
           <Panel>

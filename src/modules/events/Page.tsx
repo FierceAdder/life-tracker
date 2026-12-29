@@ -3,6 +3,7 @@ import { useVisibleItems } from '../../data/selectors'
 import { newItem } from '../../data/types'
 import { toDateStr } from '../../lib/dates'
 import { Panel } from '../../ui'
+import AheadSide from '../shared/AheadSide'
 import { Agenda, clock, countdown, day, ModulePage, type Entry } from '../shared/ItemList'
 
 const part = (date: string, options: Intl.DateTimeFormatOptions) => new Date(`${date}T00:00:00`).toLocaleDateString('en-US', options)
@@ -33,7 +34,8 @@ export default function EventsPage() {
   }
 
   return (
-    <ModulePage title="Events" add="Add event" blank={() => newItem({ module: 'events', kind: 'event', title: '' })}>
+    <ModulePage title="Events" add="Add event" blank={() => newItem({ module: 'events', kind: 'event', title: '' })}
+      side={<AheadSide items={items} now={now} />}>
       {open => (
         <Panel>
           {items.length

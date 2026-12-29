@@ -5,8 +5,9 @@ import { useStore } from '../../data/StoreContext'
 import { newItem, type Area, type Item, type ItemKind } from '../../data/types'
 import { addDays, formatDay, formatTime, minutesOf, toDateStr } from '../../lib/dates'
 import { endMinute, occurrences, type Occurrence } from '../../lib/occurrences'
-import { Button, Panel, Row, Sheet, useToast } from '../../ui'
+import { Button, Panel, Row, Sheet, useLingering, useToast } from '../../ui'
 import Attendance from './Attendance'
+import Marks from './Marks'
 import ItemEditor, { cleanUrl } from './ItemEditor'
 import { bySoonest, ClassSheet, DueRow, isPast, SubjectSheet } from './parts'
 import './college.css'
@@ -47,7 +48,8 @@ function Subject({ area }: { area: Area }) {
   const exams = of('exam')
   const assignments = of('assignment')
   const resources = of('resource')
-  const finished = assignments.filter(a => a.done)
+  const lingering = useLingering()
+  const finished = assignments.filter(a => a.done && !lingering.has(a.id))
   const pastExams = exams.filter(e => isPast(e, now))
 
   // Cancelled dates before the next class stay listed, so they can be restored.
@@ -62,7 +64,7 @@ function Subject({ area }: { area: Area }) {
       {label}
     </Button>
   )
-  const dueList = (rows: Item[]) => <ul className="college-list">{rows.map(i => <DueRow key={i.id} item={i} onOpen={setEditing} />)}</ul>
+  const dueList = (rows: Item[], open = false) => <ul className={open ? 'college-list open-list' : 'college-list'}>{rows.map(i => <DueRow key={i.id} item={i} onOpen={setEditing} />)}</ul>
 
   // Counted from every saved item, so nothing that goes is left out of the warning.
   const doomed = store.data.items.filter(i => i.areaId === area.id)
@@ -117,7 +119,7 @@ function Subject({ area }: { area: Area }) {
 
           <Panel title="Assignments" action={add('assignment', 'Add')}>
             {assignments.length > finished.length
-              ? dueList(assignments.filter(a => !a.done))
+              ? dueList(assignments.filter(a => !finished.includes(a)), true)
               : <p className="college-dim">Nothing to hand in.</p>}
             {finished.length > 0 && (
               <details className="college-fold">
@@ -141,6 +143,8 @@ function Subject({ area }: { area: Area }) {
         </div>
 
         <div className="college-column">
+          <Marks area={area} />
+
           <Panel title="Resources" action={add('resource', 'Add')}>
             {resources.length ? (
               <ul className="college-list">

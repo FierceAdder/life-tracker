@@ -6,7 +6,7 @@ import { newItem, type Area, type Item } from '../../data/types'
 import TimetableUpload from '../../features/timetable/TimetableUpload'
 import { addDays, formatDay, formatTime, toDateStr } from '../../lib/dates'
 import { occurrences, type Occurrence } from '../../lib/occurrences'
-import { Button, Panel } from '../../ui'
+import { Button, Panel, useLingering } from '../../ui'
 import Grades from './Grades'
 import ItemEditor from './ItemEditor'
 import { bySoonest, ClassSheet, DueRow, isPast, SubjectName, SubjectSheet } from './parts'
@@ -22,9 +22,10 @@ export default function CollegePage() {
   const today = toDateStr(now)
 
   const subjects = data.areas.filter(a => a.module === 'college' && !a.hidden)
+  const lingering = useLingering()
   const areaOf = (id: string | null) => subjects.find(s => s.id === id)
   const due = items
-    .filter(i => (i.kind === 'assignment' && !i.done) || (i.kind === 'exam' && !isPast(i, now)))
+    .filter(i => (i.kind === 'assignment' && (!i.done || lingering.has(i.id))) || (i.kind === 'exam' && !isPast(i, now)))
     .sort(bySoonest)
   const week = occurrences(items.filter(i => i.kind === 'class'), data.logs, today, addDays(today, 6))
   const days = [...new Set(week.map(o => o.date))]
@@ -58,7 +59,7 @@ export default function CollegePage() {
   const duePanel = (
     <Panel title="What is due" action={<div className="college-add">{add('assignment')}{add('exam')}</div>}>
       {due.length
-        ? <ul className="college-list">{due.map(i => <DueRow key={i.id} item={i} subject={areaOf(i.areaId)} onOpen={setEditing} />)}</ul>
+        ? <ul className="college-list open-list">{due.map(i => <DueRow key={i.id} item={i} subject={areaOf(i.areaId)} onOpen={setEditing} />)}</ul>
         : <p className="college-dim">No assignments or exams are waiting.</p>}
     </Panel>
   )
@@ -68,7 +69,8 @@ export default function CollegePage() {
       <h1>College</h1>
 
       {subjects.length ? (
-        <>
+        <div className="cols college-cols">
+          <div className="cols-main">
           {duePanel}
 
           <Panel title="This week's classes">
@@ -116,8 +118,9 @@ export default function CollegePage() {
             )}
           </Panel>
 
-          <Grades />
-        </>
+          </div>
+          <div className="cols-side"><Grades /></div>
+        </div>
       ) : <p className="college-intro">Start with your subjects. Upload your timetable, or add one yourself.</p>}
 
       {/* One upload in one place: the first subject it saves must not replace it and lose the draft. */}

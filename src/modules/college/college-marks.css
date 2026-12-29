@@ -18,10 +18,24 @@
 .college-subject-name { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s2); overflow-wrap: anywhere; }
 .college-subject-name small { flex-basis: 100%; font-size: var(--t-s); color: var(--dim); }
 .college-grade { width: 8.5rem; flex: none; }
+.college-subject-name a { text-decoration: none; }
+.college-subject-name a:hover { text-decoration: underline; }
+.college-subject-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2); flex: none; }
+.marks-labels { display: flex; flex-wrap: wrap; gap: var(--s1); flex-basis: 100%; margin: var(--s1) 0 0; padding: 0; list-style: none; }
+.marks-labels li { padding: 0 var(--s2); background: var(--fill); border: 1px solid var(--hair); border-radius: var(--s2); color: var(--mist); font-size: var(--t-xs); line-height: 1.6; font-variant-numeric: tabular-nums; }
+.marks-labels strong { color: var(--ink); }
+.marks-line { padding-bottom: var(--s3); }
+.marks-line + .marks-line { border-top: 1px solid var(--hair); }
+.marks-line > .college-meter { display: block; margin-top: 0; }
+.marks-names { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.marks-names .btn { padding: 0 var(--s3); }
+.marks-names .btn[aria-pressed='true'] { background: var(--ink); color: var(--night); }
+.stats small { color: var(--dim); font-size: var(--t-m); letter-spacing: 0; }
+.stats + .college-list { margin-top: var(--s4); }
 
 .college-verdict { font-size: var(--t-xl); font-weight: 400; line-height: 1.2; letter-spacing: -.015em; margin-bottom: var(--s2); text-wrap: balance; }
 .college-meter { position: relative; height: .375rem; margin-top: var(--s3); border-radius: 1rem; background: var(--fill-strong); }
-.college-meter span { display: block; height: 100%; border-radius: inherit; background: var(--ink); }
+.college-meter span { display: block; height: 100%; border-radius: inherit; background: var(--ink); transform-origin: left; transition: transform .35s var(--ease-out); }
 .college-meter i { position: absolute; top: -.3rem; bottom: -.3rem; width: 2px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 2px var(--night); }
 .college-none { margin-top: var(--s4); }
 .college-classes li { border-top: 1px solid var(--hair); }

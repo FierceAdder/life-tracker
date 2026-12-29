@@ -10,11 +10,13 @@
 .college-list, .college-subjects { list-style: none; margin: 0; padding: 0; min-width: 0; }
 
 .college-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--s4); align-items: start; }
+.college-cols { --side: 30rem; }
 .college-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
 
 .college-head { display: grid; gap: var(--s1); justify-items: start; }
 .college-back { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--mist); font-size: var(--t-s); }
 .college-head-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
+@media (min-width: 900px) { .college-head { position: relative; } .college-head-actions { position: absolute; right: 0; bottom: 0; margin: 0; } }
 
 /* the week: one column per day that has classes, stacked on a phone */
 .college-week { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: var(--s2); align-items: start; }

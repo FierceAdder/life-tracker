@@ -26,8 +26,8 @@
   --s7: 3rem;
   --tap: 2.75rem; /* 44px: nothing you can press is smaller */
   --rail: 13.5rem;
-  --page: 75rem;
-  --column: 48rem; /* every module and tracker page */
+  --page: 104rem;
+  --side: 24rem; /* the second column of a page */
 
   /* type */
   --font: 'Albert Sans Variable', system-ui, sans-serif;
@@ -39,7 +39,11 @@
   --t-2xl: clamp(2rem, 1.4rem + 2vw, 2.75rem);
 
   --focus: 2px solid var(--ink);
+  /* motion: --ease for sheets, --ease-out for things arriving or answering a press, --ease-in-out for things moving */
   --ease: cubic-bezier(.32, .72, 0, 1);
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  interpolate-size: allow-keywords;
 
   color-scheme: dark;
   accent-color: #fff;
@@ -87,7 +91,43 @@ button, a, label, input, select, summary { touch-action: manipulation; }
   border: 1px solid var(--hair);
   box-shadow: var(--edge), 0 1rem 2.5rem rgb(0 0 0 / .22);
 }
-.panel { border-radius: var(--r-panel); padding: var(--s5); min-width: 0; }
+.panel { position: relative; border-radius: var(--r-panel); padding: var(--s5); min-width: 0; }
+
+/* light on the glass: it follows the pointer (useGlassLight), a faint wash inside and a brighter line along the edge */
+@property --lx { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --ly { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@media (hover: hover) and (pointer: fine) {
+  .panel::before, .panel::after, .rail::before, .rail::after {
+    --lx: inherit;
+    --ly: inherit;
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .3s ease;
+  }
+  .panel::before, .rail::before { background: radial-gradient(26rem circle at var(--lx) var(--ly), rgb(255 255 255 / .055), transparent 70%); }
+  .panel::after, .rail::after {
+    padding: 1px;
+    background: radial-gradient(18rem circle at var(--lx) var(--ly), rgb(255 255 255 / .6), transparent 70%);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  .panel:hover::before, .panel:hover::after, .rail:hover::before, .rail:hover::after { opacity: 1; }
+}
+
+/* a panel that opens something: the whole surface can be pressed */
+.panel.is-link { cursor: pointer; transition: transform .2s var(--ease-out), border-color .2s ease; }
+@media (hover: hover) and (pointer: fine) { .panel.is-link:hover { transform: translateY(-3px); border-color: rgb(255 255 255 / .24); } }
+.panel.is-link:active:not(:has(a:active, button:active, input:active, label:active)) { transform: scale(.985); }
+.open-arrow { display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-right: calc(var(--s3) * -1); border-radius: var(--r-ctl); color: var(--dim); text-decoration: none; }
+.open-arrow .icon { width: 1.125rem; height: 1.125rem; transition: transform .2s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .panel.is-link:hover .open-arrow { color: var(--ink); } .panel.is-link:hover .open-arrow .icon { transform: translateX(3px); } }
+
+/* page columns: the list you came for, and what sums it up beside it */
+.cols, .cols-main, .cols-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-content: start; align-items: start; min-width: 0; }
+@media (min-width: 1160px) { .cols { grid-template-columns: minmax(0, 1fr) minmax(0, var(--side)); } }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--tap); margin-bottom: var(--s2); }
 .panel-head h2 { min-width: 0; }
 .panel-action { margin-left: auto; }
@@ -103,7 +143,7 @@ button, a, label, input, select, summary { touch-action: manipulation; }
   border: 1px solid transparent;
   border-radius: var(--r-ctl);
   cursor: pointer;
-  transition: background-color .15s, transform .1s ease-out;
+  transition: background-color .15s, border-color .15s, transform .14s var(--ease-out);
 }
 .btn { padding: 0 var(--s4); font-size: var(--t-s); font-weight: 600; }
 .btn-solid { background: var(--ink); color: var(--night); }
@@ -157,11 +197,22 @@ textarea.input { min-height: 6rem; resize: vertical; }
   height: 1.25rem;
   border: 1.5px solid var(--dim);
   border-radius: .4rem;
+  transition: background-color .15s ease, border-color .15s ease, transform .16s var(--ease-out);
 }
-.row-check input:checked::before {
-  border-color: var(--ink);
-  background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2308090b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 10.5l3.2 3.2L15 6.8'/%3E%3C/svg%3E") center / 100%;
+.row-check input::before, .row-check input::after { grid-area: 1 / 1; }
+.row-check input:active::before { transform: scale(.86); }
+.row-check input:checked::before { border-color: var(--ink); background: var(--ink); }
+/* the tick is drawn from left to right */
+.row-check input::after {
+  content: '';
+  width: 1.25rem;
+  height: 1.25rem;
+  clip-path: inset(0 100% 0 0);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2308090b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 10.5l3.2 3.2L15 6.8'/%3E%3C/svg%3E") center / 100%;
+  transition: clip-path .2s var(--ease-out);
 }
+.row-check input:checked::after { clip-path: inset(0); }
+@media (forced-colors: active) { .row-check input:checked::before { background: Highlight; } }
 .row-main {
   flex: 1;
   min-width: 0;
@@ -179,11 +230,32 @@ textarea.input { min-height: 6rem; resize: vertical; }
 }
 button.row-main, label.row-main { cursor: pointer; }
 button.row-main:hover .row-title, label.row-main:hover .row-title { text-decoration: underline; text-underline-offset: .2em; }
-.is-done button.row-main:hover .row-title, .is-done label.row-main:hover .row-title { text-decoration: line-through; }
+.is-done button.row-main:hover .row-title, .is-done label.row-main:hover .row-title { text-decoration: none; }
 .row-title { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
 .row-meta { font-size: var(--t-s); color: var(--dim); font-variant-numeric: tabular-nums; }
 .is-urgent .row-meta { color: var(--urgent); font-weight: 600; }
-.is-done .row-title { color: var(--dim); text-decoration: line-through; }
+/* done: a line is drawn through the words, along every line they wrap onto */
+.strike {
+  background: linear-gradient(currentColor, currentColor) 0 56% / 0 1.5px no-repeat;
+  transition: background-size .28s var(--ease-out), color .28s ease;
+}
+.is-done .strike { color: var(--dim); background-size: 100% 1.5px; }
+@media (forced-colors: active) { .is-done .strike { text-decoration: line-through; } }
+/* In a list of open things a ticked row stays long enough to be seen struck through (linger), then folds away. */
+.open-list > li:is(.is-done, :has(.is-done)) { overflow: clip; pointer-events: none; animation: leave .26s .5s var(--ease-out) forwards; }
+@keyframes leave { to { height: 0; padding-block: 0; opacity: 0; } }
+
+/* folds open instead of snapping; browsers without this just open them */
+details::details-content { height: 0; overflow: clip; opacity: 0; transition: height .24s var(--ease-out), opacity .2s ease, content-visibility .24s allow-discrete; }
+details[open]::details-content { height: auto; opacity: 1; }
+summary { transition: color .15s ease; }
+summary:hover { color: var(--ink); }
+
+/* numbers that sum a page up */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); gap: var(--s4); margin: 0; }
+.stats div { display: flex; flex-direction: column-reverse; justify-content: flex-end; min-width: 0; }
+.stats dt { color: var(--dim); font-size: var(--t-s); }
+.stats dd { margin: 0; font-size: var(--t-2xl); font-weight: 300; line-height: 1.15; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 /* sheet: from the bottom on a phone, centred from 900px */
 .sheet {
@@ -210,6 +282,15 @@ button.row-main:hover .row-title, label.row-main:hover .row-title { text-decorat
 .sheet::backdrop { background: rgb(4 5 7 / .55); }
 .sheet-body { padding: var(--s4) var(--s5) calc(var(--s5) + env(safe-area-inset-bottom)); }
 @starting-style { .sheet[open] { transform: translateY(100%); } }
+.sheet::backdrop { transition: opacity .25s ease; }
+@starting-style { .sheet::backdrop { opacity: 0; } }
+/* what is left of a closed sheet while it goes (Sheet.tsx) */
+.sheet-shade { position: fixed; z-index: 49; inset: 0; background: rgb(4 5 7 / .55); pointer-events: none; }
+.sheet.is-leaving { z-index: 50; pointer-events: none; }
+@media (max-width: 899px) {
+  .sheet .panel-head { position: relative; touch-action: none; }
+  .sheet .panel-head::before { content: ''; position: absolute; top: calc(var(--s2) * -1); left: 50%; width: 2.25rem; height: .25rem; margin-left: -1.125rem; border-radius: 1rem; background: var(--dim); }
+}
 
 /* toasts */
 .toasts {
@@ -233,6 +314,7 @@ button.row-main:hover .row-title, label.row-main:hover .row-title { text-decorat
   pointer-events: auto;
   transition: transform .3s var(--ease), opacity .2s;
 }
+.toast.is-leaving { opacity: 0; transform: translateY(.75rem); transition-duration: .18s; pointer-events: none; }
 @starting-style { .toast { opacity: 0; transform: translateY(.75rem); } }
 
 /* shell */
@@ -264,7 +346,7 @@ main:focus { outline: none; }
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color .15s, color .15s, transform .1s ease-out;
+  transition: background-color .15s, color .15s, transform .14s var(--ease-out);
 }
 .nav-link span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-link:hover { background: var(--fill); color: var(--ink); }
@@ -322,7 +404,8 @@ main:focus { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-property: opacity, background-color, color !important; scroll-behavior: auto !important; }
-  .btn:active, .icon-btn:active, .nav-link:active { transform: none; }
+  .btn:active, .icon-btn:active, .nav-link:active, .panel.is-link:hover, .panel.is-link:active, .panel.is-link:hover .icon, .row-check input:active::before { transform: none !important; }
+  @keyframes leave { 99% { height: auto; } to { height: 0; opacity: 0; } }
 }
 @media (prefers-reduced-transparency: reduce) {
   .panel, .rail, .bar, .toast, .sheet { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }

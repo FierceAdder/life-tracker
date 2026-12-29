@@ -14,13 +14,15 @@ Both are grouped into Today, This week (the next 6 days), Later and No date, soo
 
 ## Goals (`/m/goals`)
 
-Each goal shows its count, a progress bar and +1 (with Undo). Quick presses all count. At the target it offers "Mark done"; it never marks itself. A goal without a count just has "Mark done". Completed goals are folded away, and unticking one brings it back.
+Each goal shows its count, a progress bar and +1 (with Undo). It says how many are left and, with a date, what that is per day. Quick presses all count. At the target it offers "Mark done"; it never marks itself. A goal without a count just has "Mark done". Completed goals are folded away, and unticking one brings it back.
 
 ## Side quests (`/m/quests`)
 
-A plain list with a note and link. It shows no dates, nothing is ever overdue and nothing uses the urgent colour. Done ones are folded away.
+Tiles, each with a note and link. It shows no dates, nothing is ever overdue and nothing uses the urgent colour. Done ones are folded away.
 
 ## All four pages
+
+The second column sums the page up. Contests and Events: the next one, how many are ahead, and a month. Goals: how many are open and completed, and a month. Side quests: how many ideas and how many done. A day in the month opens the calendar.
 
 - "Add …" is at the top right. When a ticked or finished row moves away, keyboard focus stays on the list. Undo changes only the tick.
 - Pages left open move to the new day at midnight.

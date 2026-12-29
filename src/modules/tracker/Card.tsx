@@ -4,7 +4,7 @@ import { useVisibleItems } from '../../data/selectors'
 import { isUrgent } from '../../lib/attention'
 
 export default function TrackerCard({ areaId }: { areaId: string }) {
-  const open = useVisibleItems().filter(i => i.areaId === areaId && !i.done).sort(byDate).slice(0, 3)
+  const open = useVisibleItems().filter(i => i.areaId === areaId && !i.done).sort(byDate).slice(0, 5)
   const now = useNow()
   if (!open.length) return <Empty text="What you are tracking here shows up next." add="Add something" to={`/tracker/${areaId}`} />
   return <Facts list={open.map(item => ({

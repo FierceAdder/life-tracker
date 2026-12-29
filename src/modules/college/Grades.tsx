@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
+import { Link } from 'react-router'
 import { useLatestData, useStore } from '../../data/StoreContext'
 import type { Area, Semester } from '../../data/types'
 import { cgpa, sgpa } from '../../lib/grades'
 import { Button, Field, Panel, Sheet, useToast } from '../../ui'
+import { MarkLabels, MarkSheet } from './Marks'
 import { focusFirstInvalid } from './parts'
 import './college-marks.css'
 
@@ -34,6 +36,7 @@ export default function Grades() {
   const { profile, areas } = store.data
   const { gradeScale: scale, semesters, currentSemester: current } = profile
   const [adding, setAdding] = useState(false)
+  const [marking, setMarking] = useState<Area | null>(null)
   // Undo runs later, so it must build on the semesters as they are then.
   const latest = useLatestData()
 
@@ -101,15 +104,19 @@ export default function Grades() {
                 <li key={area.id} className="college-subject">
                   <span className="college-subject-name">
                     {code && <strong>{code}</strong>}
-                    <span>{area.name}</span>
+                    <Link to={`/subject/${area.id}`}>{area.name}</Link>
                     <small>{credits > 0 ? plural(credits, 'credit') : 'Non-credit'}{area.hidden && ', hidden'}</small>
+                    <MarkLabels area={area} />
                   </span>
+                  <span className="college-subject-tools">
+                  <Button aria-label={`Add marks in ${area.name}`} onClick={() => setMarking(area)}>Add marks</Button>
                   <select className="input college-grade" aria-label={`Grade for ${area.name}`} value={grade ?? ''}
                     onChange={e => setGrade(area, e.target.value)}>
                     <option value="">Not graded</option>
                     {scale.map(g => <option key={g.grade} value={g.grade}>{g.grade}</option>)}
                     {grade && !scale.some(g => g.grade === grade) && <option value={grade}>{grade} (not in your scale)</option>}
                   </select>
+                  </span>
                 </li>
               )
             })}
@@ -132,6 +139,7 @@ export default function Grades() {
       </Panel>
       {[current, ...others].map(semester)}
       <Button className="college-add" onClick={() => setAdding(true)}>Add a past semester</Button>
+      {marking && <MarkSheet area={marking} mark={null} onClose={() => setMarking(null)} />}
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add a past semester">
         <PastSemester
           max={Math.max(...scale.map(g => g.points))}

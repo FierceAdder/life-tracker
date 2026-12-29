@@ -4,7 +4,7 @@ import { useVisibleItems } from '../../data/selectors'
 import type { ItemKind } from '../../data/types'
 import { addDays, toDateStr } from '../../lib/dates'
 import { occurrences } from '../../lib/occurrences'
-import { Panel } from '../../ui'
+import { OpenArrow, Panel } from '../../ui'
 
 // Classes and habits stay unmarked, or every day would look full.
 const MARKED: ItemKind[] = ['exam', 'assignment', 'event', 'contest']
@@ -19,12 +19,13 @@ export default function FourteenDays({ now }: { now: Date }) {
 
   return (
     <div className="dash-strip">
-      <Panel title="Next 14 days" action={
+      <Panel title="Next 14 days" opens action={<div className="dash-strip-action">
         <p className="dash-legend">
           <span><i className="dash-mark dash-mark-exam" aria-hidden="true" />Exam</span>
           <span><i className="dash-mark" aria-hidden="true" />Assignment, event or contest</span>
         </p>
-      }>
+        <OpenArrow to="/calendar" name="the whole calendar" />
+      </div>}>
         <ol className="dash-days">
           {Array.from({ length: 14 }, (_, n) => {
             const date = addDays(today, n)

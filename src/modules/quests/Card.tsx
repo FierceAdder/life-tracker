@@ -10,11 +10,10 @@ export default function QuestsCard() {
   if (!quests.length) return <Empty text="One idea for a free moment shows here." add="Add a side quest" to="/m/quests" />
   const quest = quests[Math.abs(daysBetween('2000-01-01', toDateStr(now))) % quests.length]
   return (
-    <ul className="dash-list">
-      <li>
-        <span className="dash-fact">{quest.title}</span>
-        {quest.note && <span className="row-meta">{quest.note}</span>}
-      </li>
-    </ul>
+    <div className="dash-quest">
+      <p>{quest.title}</p>
+      {quest.note && <p className="row-meta">{quest.note}</p>}
+      {quests.length > 1 && <p className="row-meta">{quests.length - 1} more {quests.length === 2 ? 'idea' : 'ideas'} on the list</p>}
+    </div>
   )
 }

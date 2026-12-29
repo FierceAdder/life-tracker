@@ -85,7 +85,7 @@ export default function Attendance({ areaId }: { areaId: string }) {
             <span>{below ? `Below your ${target}% target` : `Target ${target}%`}</span>
           </p>
           <div className="college-meter" aria-hidden="true">
-            <span style={{ width: `${result.percent}%` }} />
+            <span style={{ transform: `scaleX(${result.percent! / 100})` }} />
             <i style={{ left: `${target}%` }} />
           </div>
         </>

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
@@ -118,7 +118,9 @@ describe('college page', () => {
   it('ticks an assignment done with Undo', async () => {
     const user = show()
     await user.click(screen.getByRole('checkbox', { name: 'DBMS ER diagram' }))
-    expect(screen.queryByRole('checkbox', { name: 'DBMS ER diagram' })).not.toBeInTheDocument()
+    // Struck through where it is first, then gone.
+    expect(screen.getByRole('checkbox', { name: 'DBMS ER diagram' })).toBeChecked()
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'DBMS ER diagram' })).not.toBeInTheDocument())
     await user.click(button('Undo'))
     expect(screen.getByRole('checkbox', { name: 'DBMS ER diagram' })).not.toBeChecked()
   })

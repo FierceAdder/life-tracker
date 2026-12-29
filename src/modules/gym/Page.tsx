@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useNow } from '../../app/Dashboard/useNow'
 import { useStore } from '../../data/StoreContext'
 import type { Routine, Workout } from '../../data/types'
 import { addDays, formatDay, toDateStr, weekday } from '../../lib/dates'
-import { bestSet, isNewBest, lastSets, startWorkout } from '../../lib/gym'
+import { bestSet, isNewBest, lastSets, startWorkout, weeklySets } from '../../lib/gym'
 import { Button, Panel, Row, useToast } from '../../ui'
 import { quietly, useWorkouts } from './drafts'
 import ExerciseHistory from './ExerciseHistory'
@@ -13,6 +13,9 @@ import LiveWorkout from './LiveWorkout'
 import RoutineEditor from './RoutineEditor'
 import HeldSets from './Unsaved'
 import './gym.css'
+
+// The outlines and the 3D figure are only fetched where they are shown.
+const Muscles = lazy(() => import('./Muscles'))
 
 export default function GymPage() {
   const [params] = useSearchParams()
@@ -58,6 +61,8 @@ function Home() {
   const monday = addDays(today, -((weekday(today) + 6) % 7))
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
   const trained = week.filter(d => finished.some(w => w.date === d))
+  const weeks = weeklySets(workouts.all, today, 8)
+  const most = Math.max(1, ...weeks.map(w => w.sets))
 
   function start(from: Routine | null) {
     const workout = startWorkout(from, workouts.all, new Date())
@@ -77,6 +82,8 @@ function Home() {
         </div>
       )}
 
+      <div className="cols">
+      <div className="cols-main">
       {current ? (
         <Panel title="Workout in progress">
           <p>{current.name}</p>
@@ -94,16 +101,8 @@ function Home() {
         </Panel>
       )}
 
-      <Panel title="This week">
-        <p>Trained {trained.length} {trained.length === 1 ? 'day' : 'days'} this week</p>
-        <ul className="gym-week">
-          {week.map(d => (
-            <li key={d} className={trained.includes(d) ? 'is-trained' : d === today ? 'is-today' : ''}>
-              <span aria-hidden="true">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekday(d)]}</span>
-              <span className="sr-only">{`${formatDay(d, today)}: ${trained.includes(d) ? 'trained' : 'no workout'}`}</span>
-            </li>
-          ))}
-        </ul>
+      <Panel title="Muscles worked">
+        <Suspense fallback={<div className="body-panel" />}><Muscles workouts={workouts.all} today={today} /></Suspense>
       </Panel>
 
       <Panel title="Recent workouts">
@@ -128,6 +127,35 @@ function Home() {
         </ul>
         {finished.length > 3 && <Button onClick={() => setAll(a => !a)}>{all ? 'Show fewer' : `Show all ${finished.length}`}</Button>}
       </Panel>
+      </div>
+
+      <div className="cols-side">
+      <Panel title="This week">
+        <p>Trained {trained.length} {trained.length === 1 ? 'day' : 'days'} this week</p>
+        <ul className="gym-week">
+          {week.map(d => (
+            <li key={d} className={trained.includes(d) ? 'is-trained' : d === today ? 'is-today' : ''}>
+              <span aria-hidden="true">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekday(d)]}</span>
+              <span className="sr-only">{`${formatDay(d, today)}: ${trained.includes(d) ? 'trained' : 'no workout'}`}</span>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+
+      {finished.length > 0 && (
+        <Panel title="Sets per week">
+          <ol className="gym-weeks">
+            {weeks.map((w, i) => (
+              <li key={w.from}>
+                <span aria-hidden="true">{w.sets || ''}</span>
+                <i aria-hidden="true" style={{ height: `${(w.sets / most) * 6}rem` }} />
+                <span aria-hidden="true">{i === 7 ? 'Now' : new Date(`${w.from}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+                <span className="sr-only">{`Week of ${formatDay(w.from, today)}: ${w.sets} sets in ${w.workouts} workouts`}</span>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+      )}
 
       <Panel title="Routines" action={<Button onClick={() => setRoutine('new')}>New routine</Button>}>
         {!routines.length && <p className="gym-dim">A routine is a list of exercises you can start in one tap.</p>}
@@ -162,6 +190,8 @@ function Home() {
         ))}
         <p className="gym-dim">Changes the label only. Your numbers stay the same.</p>
       </fieldset>
+      </div>
+      </div>
 
       {routine && <RoutineEditor routine={routine === 'new' ? null : routine} workouts={workouts.all} onClose={() => setRoutine(null)} />}
     </div>

@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { useMemoryStore } from '../../data/memoryStore'
-import { StoreProvider } from '../../data/StoreContext'
+import { StoreProvider, useStore } from '../../data/StoreContext'
 import { DEFAULT_PROFILE, newItem, type Area, type Data, type ItemLog, type Store } from '../../data/types'
 import { addDays } from '../../lib/dates'
 import { ToastProvider } from '../../ui'
 import Attendance, { NoClassesToday } from './Attendance'
 import Grades from './Grades'
+import Marks from './Marks'
 import CollegeSettings from './Settings'
 
 const today = '2026-12-30' // a Wednesday
@@ -288,5 +289,38 @@ describe('review fixes', () => {
     await click('Save dates')
     expect(ends()).toEqual(['2027-05-14', '2027-05-14', '2027-02-01'])
     expect(store.data.profile.semesters[0].end).toBe('2027-05-14')
+  })
+})
+
+describe('marks', () => {
+  const area = () => store.data.areas[0]
+  function Page() { return <Marks area={useStore().data.areas[0]} /> }
+  const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+  const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  const settle = () => act(async () => {})
+
+  it('records a mid-sem and one not marked yet, and keeps the grade', async () => {
+    show(data({ areas: [subject('os', 'Operating Systems', 4, 'A')] }), <Page />)
+    press('Add marks'); press('Mid-sem 1'); type('Marks you got', '24.5'); type('Out of', '30'); press('Save')
+    await settle()
+    press('Add marks'); press('Internals'); type('Out of', '50'); press('Save')
+    await settle()
+    expect(area().subject).toMatchObject({ grade: 'A', marks: [{ name: 'Mid-sem 1', got: 24.5, outOf: 30 }, { name: 'Internals', got: null, outOf: 50 }] })
+    expect(screen.getByText('81.7%')).toBeInTheDocument() // the unmarked one is not counted as zero
+  })
+
+  it('refuses a missing total, and deletes with Undo', async () => {
+    const os = subject('os', 'Operating Systems', 4)
+    os.subject!.marks = [{ id: 'm', name: 'Quiz', got: 8, outOf: 10 }]
+    show(data({ areas: [os] }), <Page />)
+    press('Add marks'); type('Name', 'Lab'); press('Save')
+    expect(screen.getByLabelText('Out of')).toHaveFocus()
+    press('Close')
+    press(/^Quiz/); press('Delete')
+    await settle()
+    expect(area().subject!.marks).toEqual([])
+    press('Undo')
+    await settle()
+    expect(area().subject!.marks).toHaveLength(1)
   })
 })

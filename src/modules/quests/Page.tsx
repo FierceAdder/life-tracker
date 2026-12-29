@@ -1,17 +1,18 @@
 import { useVisibleItems } from '../../data/selectors'
 import { newItem, type Item } from '../../data/types'
-import { Panel, Row } from '../../ui'
+import { Panel, Row, Stats, useLingering } from '../../ui'
 import { Fold, ItemLink, ModulePage, useToggleDone } from '../shared/ItemList'
 
 // No dates, countdowns or urgent colour here: a side quest is never late.
 export default function QuestsPage() {
   const items = useVisibleItems().filter(i => i.module === 'quests')
   const toggle = useToggleDone()
-  const waiting = items.filter(i => !i.done)
-  const done = items.filter(i => i.done)
+  const lingering = useLingering()
+  const waiting = items.filter(i => !i.done || lingering.has(i.id))
+  const done = items.filter(i => i.done && !lingering.has(i.id))
 
   const list = (rows: Item[], open: (item: Item) => void) => (
-    <ul className="life-quests">
+    <ul className={rows === waiting ? 'life-quests is-tiles open-list' : 'life-quests'}>
       {rows.map(i => (
         <li key={i.id}>
           <Row title={i.title} done={i.done} onOpen={() => open(i)}
@@ -24,7 +25,8 @@ export default function QuestsPage() {
   )
 
   return (
-    <ModulePage title="Side quests" add="Add side quest" blank={() => newItem({ module: 'quests', kind: 'quest', title: '' })}>
+    <ModulePage title="Side quests" add="Add side quest" blank={() => newItem({ module: 'quests', kind: 'quest', title: '' })}
+      side={items.length > 0 && <Panel title="So far"><Stats list={[['Ideas', items.filter(i => !i.done).length], ['Done', items.filter(i => i.done).length]]} /></Panel>}>
       {open => (
         <Panel>
           {waiting.length > 0 && list(waiting, open)}

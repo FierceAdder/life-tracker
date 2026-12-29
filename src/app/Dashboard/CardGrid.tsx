@@ -1,11 +1,10 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
 import { GridLayout, useContainerWidth } from 'react-grid-layout'
-import { Link } from 'react-router'
 import { useStore } from '../../data/StoreContext'
 import type { Profile } from '../../data/types'
 import { MODULES } from '../../modules/registry'
 import TrackerCard from '../../modules/tracker/Card'
-import { Button, Panel, useToast } from '../../ui'
+import { Button, OpenArrow, Panel, useToast } from '../../ui'
 import { COLS, MIN_H, MIN_W, mergeLayout, nudge, resolveLayout, type Layout } from './layout'
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
@@ -111,8 +110,7 @@ export default function CardGrid() {
   }
 
   const panel = (card: Card, controls: ReactNode) => (
-    <Panel title={card.name} action={editing ? controls
-      : <Link className="btn dash-open" to={card.to} aria-label={`Open ${card.name}`}>Open</Link>}>
+    <Panel title={card.name} opens={!editing} action={editing ? controls : <OpenArrow to={card.to} name={card.name} />}>
       {/* inert while editing, so arranging cards cannot tick or open anything */}
       <div className="dash-card-body" inert={editing}>{card.body}</div>
     </Panel>
@@ -123,20 +121,6 @@ export default function CardGrid() {
 
   return (
     <div className={editing ? 'dash-cards is-editing' : 'dash-cards'}>
-      {cards.length > 0 && (
-        <div className="dash-toolbar" ref={toolbar}>
-          {editing ? (
-            <>
-              <p id="dash-hint">{wide
-                ? 'Drag a card by its handle, or focus a handle and use the arrow keys. Shift and arrow keys resize.'
-                : 'Move cards up or down, or make them smaller.'}</p>
-              <Button onClick={reset}>Reset</Button>
-              <Button onClick={() => { setDraft(null); setSaid('Changes discarded') }}>Cancel</Button>
-              <Button variant="solid" onClick={() => void done()} disabled={saving}>Done</Button>
-            </>
-          ) : <Button onClick={start}>Edit layout</Button>}
-        </div>
-      )}
       <p className="sr-only" aria-live="polite">{said}</p>
       <div ref={containerRef}>
         {wide && mounted && (
@@ -187,6 +171,21 @@ export default function CardGrid() {
           </ul>
         )}
       </div>
+      {/* After the cards; while arranging it sticks to the bottom of the screen, so Done is always in reach. */}
+      {cards.length > 0 && (
+        <div className="dash-toolbar" ref={toolbar}>
+          {editing ? (
+            <>
+              <p id="dash-hint">{wide
+                ? 'Drag a card by its handle, or focus a handle and use the arrow keys. Shift and arrow keys resize.'
+                : 'Move cards up or down, or make them smaller.'}</p>
+              <Button onClick={reset}>Reset</Button>
+              <Button onClick={() => { setDraft(null); setSaid('Changes discarded') }}>Cancel</Button>
+              <Button variant="solid" onClick={() => void done()} disabled={saving}>Done</Button>
+            </>
+          ) : <Button onClick={start}>Edit layout</Button>}
+        </div>
+      )}
     </div>
   )
 }

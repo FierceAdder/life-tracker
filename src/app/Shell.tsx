@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import { useStore } from '../data/StoreContext'
 import QuickAdd from '../features/quickadd/QuickAdd'
 import { MODULES } from '../modules/registry'
-import { Icon, Sheet, ToastProvider, type IconName } from '../ui'
+import { Icon, Sheet, ToastProvider, useGlassLight, usePageEntrance, type IconName } from '../ui'
 
 type Dest = { to: string; name: string; icon: IconName }
 
@@ -32,6 +32,8 @@ export default function Shell() {
     ...areas.filter(a => a.module === 'tracker' && !a.hidden).map(a => ({ to: `/tracker/${a.id}`, name: a.name, icon: 'tracker' as const })),
   ]
   const close = () => setMore(false)
+  usePageEntrance(pathname)
+  useGlassLight()
   const inMore = !top.some(d => d.to === pathname)
 
   return (

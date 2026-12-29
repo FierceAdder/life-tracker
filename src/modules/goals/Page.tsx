@@ -4,10 +4,11 @@ import { useVisibleItems } from '../../data/selectors'
 import { useStore } from '../../data/StoreContext'
 import { newItem, type Item } from '../../data/types'
 import { isUrgent } from '../../lib/attention'
-import { minutesOf, toDateStr } from '../../lib/dates'
-import { Button, Panel, Row, useToast } from '../../ui'
+import { daysBetween, minutesOf, toDateStr } from '../../lib/dates'
+import { Button, Panel, Row, Stats, useLingering, useToast } from '../../ui'
 import { bySoonest, dayInText, daysLeft } from '../college/parts'
 import { Fold, ModulePage, useToggleDone } from '../shared/ItemList'
+import MiniMonth from '../shared/MiniMonth'
 
 // Lives on the page, not the goal, so Undo still sees the goal as it is now after it moves or goes.
 function useAddToGoal(goals: Item[]) {
@@ -32,9 +33,9 @@ function useAddToGoal(goals: Item[]) {
   }
 }
 
-type GoalProps = { item: Item; now: Date; onOpen: () => void; onAdd: () => void; onDone: () => void }
+type GoalProps = { item: Item; leaving: boolean; now: Date; onOpen: () => void; onAdd: () => void; onDone: () => void }
 
-function Goal({ item, now, onOpen, onAdd, onDone }: GoalProps) {
+function Goal({ item, leaving, now, onOpen, onAdd, onDone }: GoalProps) {
   const { progress, date, source } = item
   const today = toDateStr(now)
   let due = ''
@@ -45,12 +46,16 @@ function Goal({ item, now, onOpen, onAdd, onDone }: GoalProps) {
     due = overdue ? `Overdue, was due ${dayInText(last, today)}` : `Due ${daysLeft(last, today).replace(/^T/, 't')}`
   }
   const reached = !!progress && progress.have >= progress.target
+  const togo = progress ? progress.target - progress.have : 0
+  const days = date ? daysBetween(today, item.endDate ?? date) + 1 : 0
+  // Sums only: what is left, and what that is per day until the date.
+  const pace = `${togo} to go${days > 1 ? `, about ${+(togo / days).toFixed(togo / days < 10 ? 1 : 0)} a day` : ''}`
   const count = progress && `${progress.have} of ${progress.target} ${progress.unit}`.trim()
 
   return (
-    <li className="life-goal">
+    <li className={leaving ? 'life-goal is-done' : 'life-goal'}>
       <button type="button" className="life-goal-main" onClick={onOpen}>
-        <span className="life-goal-title">{item.title}</span>
+        <span className="life-goal-title"><span className="strike">{item.title}</span></span>
         {due && <span className={isUrgent(item, now) ? 'life-urgent' : 'life-dim'}>{due}</span>}
       </button>
       {progress && (
@@ -60,8 +65,9 @@ function Goal({ item, now, onOpen, onAdd, onDone }: GoalProps) {
           </p>
           <div className="life-bar" role="progressbar" aria-label={item.title}
             aria-valuemin={0} aria-valuemax={progress.target} aria-valuenow={Math.min(progress.have, progress.target)} aria-valuetext={count!}>
-            <span style={{ width: `${Math.min(100, (progress.have / progress.target) * 100)}%` }} />
+            <span style={{ transform: `scaleX(${Math.min(1, progress.have / progress.target)})` }} />
           </div>
+          {!reached && <p className="life-dim">{pace}</p>}
         </>
       )}
       {source === 'user' && (
@@ -84,14 +90,19 @@ export default function GoalsPage() {
   const toggleDone = useToggleDone()
   const now = useNow()
   const add = useAddToGoal(items)
-  const active = items.filter(i => !i.done)
-  const done = items.filter(i => i.done)
+  const lingering = useLingering()
+  const active = items.filter(i => !i.done || lingering.has(i.id))
+  const done = items.filter(i => i.done && !lingering.has(i.id))
 
   return (
-    <ModulePage title="Goals" add="Add goal" blank={() => newItem({ module: 'goals', kind: 'goal', title: '' })}>
+    <ModulePage title="Goals" add="Add goal" blank={() => newItem({ module: 'goals', kind: 'goal', title: '' })}
+      side={<>
+        {items.length > 0 && <Panel title="So far"><Stats list={[['In progress', active.length], ['Completed', done.length]]} /></Panel>}
+        <MiniMonth items={active} now={now} />
+      </>}>
       {open => (
         <Panel>
-          {active.length > 0 && <ul className="life-goals">{active.map(i => <Goal key={i.id} item={i} now={now} onOpen={() => open(i)} onAdd={() => add(i.id, 1)} onDone={() => toggleDone(i)} />)}</ul>}
+          {active.length > 0 && <ul className="life-goals open-list">{active.map(i => <Goal key={i.id} item={i} leaving={i.done} now={now} onOpen={() => open(i)} onAdd={() => add(i.id, 1)} onDone={() => toggleDone(i)} />)}</ul>}
           {!items.length && <p className="life-empty">Something you are counting towards goes here, such as problems solved or pages read.</p>}
           {items.length > 0 && !active.length && <p className="life-dim">No goals in progress.</p>}
           <Fold label="Completed" count={done.length}>

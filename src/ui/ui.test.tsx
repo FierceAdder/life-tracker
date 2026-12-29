@@ -87,6 +87,8 @@ it('a toast offers undo once and then leaves; a plain toast leaves by itself', (
   fireEvent.click(screen.getByText('delete'))
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
   expect(undo).toHaveBeenCalledTimes(1)
+  expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument() // while it fades out
+  act(() => vi.advanceTimersByTime(200))
   expect(screen.queryByText('Deleted')).not.toBeInTheDocument()
   fireEvent.click(screen.getByText('save'))
   expect(within(screen.getByRole('status')).getByText('Saved')).toBeInTheDocument()

@@ -14,7 +14,8 @@ The rules behind the gym module: starting a workout, what you lifted last time, 
 
 ## Screens
 
-- **Gym** (`/m/gym`). A workout in progress comes first, with Continue; only one can be open at a time. Otherwise there is Start for each routine and Start empty. Below: this week (Monday to Sunday), recent workouts, routines, exercise history and the weight unit.
+- **Gym** (`/m/gym`). A workout in progress comes first, with Continue; only one can be open at a time. Otherwise there is Start for each routine and Start empty. Then the muscles worked and recent workouts. Beside them: this week (Monday to Sunday), sets per week for 8 weeks, routines, exercise history and the weight unit.
+- **Muscles worked.** A 3D figure that lights up the muscles you trained: the more sets, the brighter. Choose Today, 7 days or 30 days. Drag to turn it, or press Front or Back. Pressing a muscle, or its name in the list, shows its sets, when it was last trained and the exercises that did it. The list says everything the figure shows.
 - **Recent workouts** show each exercise's best set in that workout, against the time before it: "up from", "down from", "same as before" or "first time".
 - **kg or lb** changes the label only. No number is converted.
 - **Live workout.** Ticking a set saves the whole workout at once. Sets can be added and removed (removing a ticked one asks), and exercises added with as many sets as last time.
@@ -26,6 +27,14 @@ The rules behind the gym module: starting a workout, what you lifted last time, 
 - **Exercise picker.** Search by name or muscle; recently used come first; 40 are shown at a time. Your own exercise needs a name no other exercise has. The list is downloaded only when the gym is first opened.
 - **Unknown exercise** is shown for an id that is no longer in the list. Its sets are kept.
 - **Exercise history** has the best set, a line of the best set per day (reps if it is all bodyweight) and every session.
+
+## The figure
+
+- Ticked sets count, including those of a workout still going on. Only an exercise's main muscles count, as the exercise list has them.
+- An exercise that works two muscles in the same part of the body counts once there. Parts are listed in `REGIONS`: lats and middle back are Upper back, abductors go with Glutes.
+- Fully lit is 6 sets today, 12 in 7 days or 45 in 30 days. That is a scale for the picture, not a target.
+- `figure.ts` makes it from flat outlines (`body.json`): each point is pushed out by its distance to the edge, and each muscle bulges a little. It is plain WebGL with no library, and is only downloaded where it is shown. Without WebGL the flat outlines appear.
+- There is one body shape for now.
 
 ## Saving with a poor signal
 
@@ -57,6 +66,7 @@ A copy that has failed to save, or was left by an earlier visit, is first compar
 - `src/modules/gym/drafts.ts`: saving, unsaved copies and resending. `Unsaved.tsx`: the notice for parked sets.
 - `src/modules/gym/ExercisePicker.tsx`: the picker and the exercise names.
 - `src/modules/gym/RoutineEditor.tsx`, `ExerciseHistory.tsx`, `gym.css`.
+- `src/modules/gym/Muscles.tsx` (panel), `MuscleGlance.tsx` (dashboard), `BodyMap.tsx` (turning and pressing), `figure.ts` (drawing), `body.json`, `body.css`.
 - `src/modules/gym/exercises.json`: the exercise list (`id`, `name`, `muscles`).
 - `scripts/build-exercises.mjs`: rebuilds that list from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense). Run it by hand with `node scripts/build-exercises.mjs` and commit the result. It stops on a bad or repeated entry. The app never downloads anything.
 

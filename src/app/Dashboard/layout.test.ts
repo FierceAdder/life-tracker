@@ -45,3 +45,11 @@ it('moves and resizes by one step, and says nothing changed at an edge', () => {
   expect(nudge(cards, 'b', 'ArrowUp', true)).toBeNull() // already at the smallest height
   expect(overlap(nudge(cards, 'a', 'ArrowDown', true)!)).toBe(false)
 })
+
+it('leaves no holes: every row of the default layout is filled and level', () => {
+  for (const count of [1, 2, 3, 4, 5, 8]) {
+    const { laptop } = resolveLayout(null, ['college', 'contests', 'events', 'goals', 'quests', 'habits', 'gym', 'tracker:x'].slice(0, count))
+    const rows = Math.max(...laptop.map(c => c.y + c.h))
+    expect(laptop.reduce((n, c) => n + c.w * c.h, 0)).toBe(12 * rows)
+  }
+})

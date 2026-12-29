@@ -1,5 +1,5 @@
-import { toDateStr } from './dates'
-import { newId, type DateStr, type Routine, type SetEntry, type Workout } from '../data/types'
+import { addDays, toDateStr, weekday } from './dates'
+import { newId, type DateStr, type Exercise, type Routine, type SetEntry, type Workout } from '../data/types'
 
 // Unfinished workouts are never history.
 const finished = (workouts: Workout[]) => workouts.filter(w => w.endedAt !== null)
@@ -45,5 +45,49 @@ export function progress(workouts: Workout[], exerciseId: string): { date: DateS
   return dates.flatMap(date => {
     const top = bestSet(workouts.filter(w => w.date === date), exerciseId)
     return top ? [{ date, weight: top.weight, reps: top.reps }] : []
+  })
+}
+
+/** The parts of the body the figure can light, with the muscle names the exercise list uses for them. */
+export const REGIONS = [
+  { id: 'chest', name: 'Chest', muscles: ['chest'] },
+  { id: 'deltoids', name: 'Shoulders', muscles: ['shoulders'] },
+  { id: 'upper-back', name: 'Upper back', muscles: ['lats', 'middle back'] },
+  { id: 'trapezius', name: 'Traps', muscles: ['traps'] },
+  { id: 'lower-back', name: 'Lower back', muscles: ['lower back'] },
+  { id: 'biceps', name: 'Biceps', muscles: ['biceps'] },
+  { id: 'triceps', name: 'Triceps', muscles: ['triceps'] },
+  { id: 'forearm', name: 'Forearms', muscles: ['forearms'] },
+  { id: 'abs', name: 'Abs', muscles: ['abdominals'] },
+  { id: 'gluteal', name: 'Glutes', muscles: ['glutes', 'abductors'] },
+  { id: 'quadriceps', name: 'Quads', muscles: ['quadriceps'] },
+  { id: 'hamstring', name: 'Hamstrings', muscles: ['hamstrings'] },
+  { id: 'adductors', name: 'Inner thighs', muscles: ['adductors'] },
+  { id: 'calves', name: 'Calves', muscles: ['calves'] },
+  { id: 'neck', name: 'Neck', muscles: ['neck'] },
+] as const
+export type RegionId = (typeof REGIONS)[number]['id']
+
+export const regionsOf = (exercise: Exercise | undefined): RegionId[] =>
+  REGIONS.filter(r => r.muscles.some(m => exercise?.muscles.includes(m))).map(r => r.id)
+
+/** Ticked sets per part of the body from one day to another, a workout still going on included. */
+export function regionSets(workouts: Workout[], exercises: Exercise[], from: DateStr, to: DateStr): Record<RegionId, number> {
+  const sums = Object.fromEntries(REGIONS.map(r => [r.id, 0])) as Record<RegionId, number>
+  const known = new Map(exercises.map(e => [e.id, regionsOf(e)]))
+  for (const w of workouts) {
+    if (w.date < from || w.date > to) continue
+    for (const s of w.sets) if (s.done) for (const id of known.get(s.exerciseId) ?? []) sums[id]++
+  }
+  return sums
+}
+
+/** Ticked sets in each of the last `weeks` weeks, Monday first, this week last. */
+export function weeklySets(workouts: Workout[], today: DateStr, weeks: number): { from: DateStr; sets: number; workouts: number }[] {
+  const monday = addDays(today, -((weekday(today) + 6) % 7))
+  return Array.from({ length: weeks }, (_, i) => {
+    const from = addDays(monday, (i - weeks + 1) * 7)
+    const own = finished(workouts).filter(w => w.date >= from && w.date < addDays(from, 7))
+    return { from, workouts: own.length, sets: own.reduce((n, w) => n + w.sets.filter(s => s.done).length, 0) }
   })
 }

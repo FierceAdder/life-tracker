@@ -11,12 +11,31 @@
 .dash-title:hover { text-decoration: underline; }
 .dash-now .dash-title { font-size: var(--t-2xl); letter-spacing: -.02em; }
 .dash-next .dash-title { font-size: var(--t-l); font-weight: 560; }
-.dash-next { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--hair); }
+.dash-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--s4) var(--s6); }
+
+/* today, drawn to scale */
+.dash-day-line { margin-top: var(--s3); }
+.dash-day-line header { display: flex; align-items: center; justify-content: space-between; }
+.dash-day-line ul { position: relative; height: calc(var(--lanes) * 2rem + var(--s2)); padding: var(--s1) 0; background: var(--fill); border-radius: var(--s2); overflow: hidden; }
+.dash-day-line li { position: absolute; left: 0; right: 0; top: calc(var(--s1) + var(--lane) * 2rem); height: 2rem; padding: 2px 0; pointer-events: none; }
+.dash-day-line li a { display: flex; align-items: center; gap: var(--s2); height: 100%; font-size: var(--t-xs); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.dash-day-line li a > * { pointer-events: auto; }
+.dash-day-line li i { flex: none; width: calc(var(--long) - 3px); min-width: 4px; height: 100%; background: rgb(255 255 255 / .34); border-radius: .4rem; transition: background-color .15s ease; }
+.dash-day-line li a:hover i { background: var(--mist); }
+.dash-day-line .is-on i { background: var(--ink); }
+.dash-day-line .is-over a { color: var(--dim); font-weight: 400; }
+.dash-day-line .is-over i { background: var(--fill-strong); }
+.dash-day-line .dash-line-empty { inset: 0; display: grid; place-items: center; color: var(--dim); font-size: var(--t-s); }
+.dash-hours { position: relative; height: 1.25rem; color: var(--dim); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
+.dash-hours span { position: absolute; transform: translateX(-50%); }
+.dash-hours span:first-child { transform: none; }
+.dash-hours span:last-of-type { transform: translateX(-100%); }
+.dash-hours i { position: absolute; bottom: 100%; width: 2px; height: 2.75rem; margin-left: -1px; background: var(--ink); border-radius: 2px; box-shadow: 0 0 .75rem rgb(255 255 255 / .5); transform: translateY(.25rem); }
 .dash-meta { display: flex; flex-wrap: wrap; column-gap: var(--s4); color: var(--mist); font-size: var(--t-s); font-variant-numeric: tabular-nums; }
 .dash-meta span:first-child { color: var(--ink); font-weight: 600; }
 .dash-idle { display: flex; align-items: center; min-height: var(--tap); color: var(--mist); }
 .dash-elapsed { height: 3px; margin-top: var(--s3); border-radius: 3px; background: var(--fill-strong); overflow: hidden; }
-.dash-elapsed div { height: 100%; background: var(--ink); transform-origin: left; }
+.dash-elapsed div { transition: transform 1s linear; height: 100%; background: var(--ink); transform-origin: left; }
 
 .dash-attention:focus { outline: none; }
 .dash-notick .row-main { margin-left: calc(var(--tap) - var(--s3) + var(--s1)); }
@@ -39,33 +58,51 @@
 @media (forced-colors: active) { .dash-mark { background: CanvasText; } .dash-mark-exam { background: none; } }
 
 /* cards */
-.dash-toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s2); margin-bottom: var(--s3); }
+.dash-toolbar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s2); margin-top: var(--s4); }
+.is-editing .dash-toolbar { position: sticky; z-index: 15; bottom: calc(5.5rem + env(safe-area-inset-bottom)); padding: var(--s3) var(--s4); background: var(--glass-solid); border: 1px solid var(--dim); border-radius: calc(var(--r-ctl) + var(--s2)); box-shadow: 0 1rem 2.5rem rgb(0 0 0 / .45); }
+@media (min-width: 900px) { .is-editing .dash-toolbar { bottom: var(--s3); } }
 .dash-toolbar p { flex: 1 1 16rem; font-size: var(--t-s); color: var(--mist); }
 .dash-stack { display: grid; gap: var(--s4); }
 .dash-stack > li { min-width: 0; }
 .dash-grid { margin: 0; }
 .dash-grid .panel { height: 100%; display: flex; flex-direction: column; padding: var(--s4) var(--s5); }
 .dash-grid .dash-card-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.dash-open { color: var(--mist); text-decoration: none; margin-right: calc(var(--s3) * -1); }
-.dash-open:hover { background: var(--fill-strong); }
+.dash-strip-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; column-gap: var(--s4); }
 .dash-moves { display: flex; gap: var(--s1); }
 .dash-moves .btn { padding: 0 var(--s3); }
 .btn[aria-disabled='true'] { opacity: .5; cursor: default; }
 .dash-stack .panel-head { flex-wrap: wrap; }
 .is-editing .dash-card-body { opacity: .5; }
+.dash-cards .panel { transition: transform .2s var(--ease-out), border-color .2s ease, box-shadow .2s ease; }
 .is-editing .panel { border-color: var(--dim); }
+/* picked up: a little larger, with a deeper shadow, until it is let go */
+.react-draggable-dragging > .panel, .react-resizable-resizing > .panel, .dash-grid .resizing > .panel { transform: scale(1.02); box-shadow: var(--edge), 0 2rem 4rem rgb(0 0 0 / .5); }
+.dash-cards:not(.is-editing) .react-grid-item { transition: none; }
 .dash-handle { cursor: grab; touch-action: none; }
 .react-draggable-dragging .dash-handle { cursor: grabbing; }
-.dash-grid .react-grid-placeholder { background: var(--fill-strong); border-radius: var(--r-panel); opacity: 1; }
-.dash-grid .react-resizable-handle { background: none; opacity: 1; width: var(--tap); height: var(--tap); }
-.dash-grid .react-resizable-handle::after { right: var(--s3); bottom: var(--s3); width: .625rem; height: .625rem; border-color: var(--ink); border-radius: 0 0 4px; }
+.dash-grid .react-grid-item.react-grid-placeholder { background: var(--fill-strong); border-radius: var(--r-panel); opacity: 1; }
+.dash-grid .react-grid-item > .react-resizable-handle { background: none; opacity: 1; width: var(--tap); height: var(--tap); }
+.dash-grid .react-grid-item > .react-resizable-handle::after { right: var(--s3); bottom: var(--s3); width: .625rem; height: .625rem; border-color: var(--ink); border-radius: 0 0 4px; }
 
 /* what is inside a card */
-.dash-list li { display: grid; padding: var(--s2) 0; }
+.dash-list li:not(.dash-habit) { display: grid; padding: var(--s2) 0; }
 .dash-list li + li { border-top: 1px solid var(--hair); }
 .dash-list > li + li > .row { border-top: 0; }
 .dash-label + .dash-fact { margin-top: 2px; }
 .dash-fact { overflow-wrap: anywhere; }
+/* the next thing in a card, set large */
+.dash-lead { display: grid; padding-bottom: var(--s3); }
+.dash-lead strong { font-size: var(--t-2xl); font-weight: 300; line-height: 1.15; letter-spacing: -.02em; }
+.dash-lead.is-urgent strong { color: var(--urgent); }
+.dash-lead + .dash-list { border-top: 1px solid var(--hair); }
+.dash-quest { display: grid; align-content: center; gap: var(--s2); height: 100%; min-height: 6rem; }
+.dash-quest p:first-child { font-size: var(--t-xl); font-weight: 300; line-height: 1.25; letter-spacing: -.015em; text-wrap: balance; }
+.dash-habit { display: flex; align-items: center; gap: var(--s3); }
+.dash-habit > .row { flex: 1; min-width: 0; }
+.dash-dots { display: flex; gap: 5px; flex: none; }
+.dash-dots i { width: .5rem; height: .5rem; border: 1.5px solid var(--dim); border-radius: 50%; }
+.dash-dots i.is-off { border-color: transparent; background: var(--fill-strong); transform: scale(.6); }
+.dash-dots i.is-done { background: var(--ink); border-color: var(--ink); }
 .dash-list .row-meta, .dash-note { font-size: var(--t-s); color: var(--dim); }
 .dash-note { padding-top: var(--s2); }
 .dash-list progress { width: 100%; height: 3px; margin-top: var(--s2); appearance: none; border: 0; background: var(--fill-strong); border-radius: 3px; overflow: hidden; }
@@ -83,7 +120,8 @@
 }
 @media (max-width: 899px) {
   .dash .panel { padding: var(--s4); }
-  .dash-legend { justify-content: flex-start; flex-basis: 100%; margin-left: 0; }
+  .dash-legend { justify-content: flex-start; margin-left: 0; }
   .dash-strip .panel-action { flex-basis: 100%; }
+  .dash-strip-action { flex-wrap: nowrap; justify-content: space-between; }
   .dash-toolbar p { flex-basis: 100%; }
 }

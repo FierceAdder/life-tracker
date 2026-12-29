@@ -1,7 +1,11 @@
+import { lazy, Suspense } from 'react'
 import { Empty, Facts } from '../../app/Dashboard/cardParts'
 import { useNow } from '../../app/Dashboard/useNow'
 import { addDays, formatDay, toDateStr, weekday } from '../../lib/dates'
 import { useWorkouts } from './drafts'
+import './gym.css'
+
+const MuscleGlance = lazy(() => import('./MuscleGlance'))
 
 export default function GymCard() {
   const { all: workouts, unsaved, held } = useWorkouts()
@@ -18,10 +22,13 @@ export default function GymCard() {
   const monday = addDays(today, -((weekday(today) + 6) % 7))
   const count = finished.filter(w => w.date >= monday && w.date <= today).length
   return (
+    <div className="gym-card">
+    <div className="gym-card-body"><Suspense><MuscleGlance workouts={workouts} today={today} /></Suspense></div>
     <Facts list={[
       ...notSaved,
       { key: 'last', label: 'Last workout', title: last.name, meta: formatDay(last.date, today) },
       { key: 'week', title: `${count} workout${count === 1 ? '' : 's'} this week` },
     ]} />
+    </div>
   )
 }

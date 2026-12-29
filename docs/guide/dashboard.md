@@ -5,6 +5,8 @@ The first screen of the day: the date, what is on now, what is next, what must n
 ## The top
 
 - The heading is the full date. With a name in the profile it greets you: morning before 12:00, afternoon before 17:00, evening after.
+- Every panel and card opens its page when you press it anywhere that is not a control. The arrow at its top right is the same link for the keyboard.
+- Under Now and Next, **Today** draws the day to scale, 8:00 to 20:00 or longer if needed, with a line at the current time. Things that overlap get their own line.
 - Now and Next come from `nowNext`, so only timed things count. Now shows the end time, the time left and a line showing how much has passed. Something with no end time shows "since 09:00" instead.
 - Needs attention comes from `attention`: at most 3 rows, and "N more" opens the calendar. Assignments, tasks and goals have a tick, with Undo (which only unticks, so later edits stay). Exams, events and contests do not. A row opens its subject page, tracker page or module page.
 - Everything updates each minute and when you come back to the tab, so it moves to the new day at midnight.
@@ -18,18 +20,18 @@ One button per day, starting today, opening `/calendar?day=YYYY-MM-DD`. A diamon
 | Card | Shows |
 |---|---|
 | College | next class (within 7 days), next exam, CGPA when there is one |
-| Contests, Events | the next two |
-| Goals | up to three open goals with progress |
+| Contests, Events | how far off the next one is, then up to four more |
+| Goals | up to five open goals with progress |
 | Side quests | one idea for the day, without dates |
-| Habits | today's, with a tick |
-| Gym | last finished workout, and how many since Monday |
-| Your tracker | up to three open things, nearest date first |
+| Habits | today's, with a tick and the last seven days |
+| Gym | the muscles worked in the last 7 days, last finished workout, and how many since Monday |
+| Your tracker | up to five open things, nearest date first |
 
 An empty card says what belongs there and links to add it. The side quest is chosen from the date, so it can change if you add or finish one that day.
 
 ## Arranging cards
 
-Nothing moves until you press Edit layout. Done saves, Cancel throws the changes away, Reset goes back to the default. Done and Reset change only the layout for the current width (laptop or phone); the other keeps what was last saved, on any device. If saving fails you stay in edit mode.
+The default layout has no holes: cards in a row are equally tall, and a short last row is spread over the width. Nothing moves until you press Edit layout, under the cards. Done saves, Cancel throws the changes away, Reset goes back to the default. Done and Reset change only the layout for the current width (laptop or phone); the other keeps what was last saved, on any device. If saving fails you stay in edit mode.
 
 - From 900px: a 12-column grid. Drag a card by its handle and resize from its corner, or focus the handle and use the arrow keys (Shift resizes). Changes are announced to screen readers. Cards float up into free space.
 - Below 900px: a list with Up, Down and Small or Large. A small card keeps its first two lines.

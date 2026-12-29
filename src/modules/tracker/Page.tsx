@@ -6,10 +6,11 @@ import { useVisibleItems } from '../../data/selectors'
 import { useStore } from '../../data/StoreContext'
 import { newItem, type Area, type Item } from '../../data/types'
 import { isUrgent } from '../../lib/attention'
-import { Button, Panel, Row, Sheet, useToast } from '../../ui'
+import { Button, linger, Panel, Row, Sheet, Stats, useLingering, useToast } from '../../ui'
 import ItemEditor from '../college/ItemEditor'
 import { bySoonest } from '../college/parts'
 import { holdFocus } from '../shared/ItemList'
+import MiniMonth from '../shared/MiniMonth'
 import NameForm from './NameForm'
 import './tracker.css'
 
@@ -43,8 +44,9 @@ function Tracker({ area }: { area: Area }) {
   const latest = useRef(store.data.items)
   latest.current = store.data.items
 
-  const open = items.filter(i => !i.done)
-  const finished = items.filter(i => i.done)
+  const lingering = useLingering()
+  const open = items.filter(i => !i.done || lingering.has(i.id))
+  const finished = items.filter(i => i.done && !lingering.has(i.id))
   // Counted from every saved item, so nothing that goes is left out of the warning.
   const doomed = store.data.items.filter(i => i.areaId === area.id).length
 
@@ -89,7 +91,7 @@ function Tracker({ area }: { area: Area }) {
   }
 
   const list = (rows: Item[]) => (
-    <ul className="tracker-list">
+    <ul className={rows === open ? 'tracker-list open-list' : 'tracker-list'}>
       {rows.map(item => {
         const meta = [!item.done && item.date && when(item, item.date, item.time, now), amount(item)].filter(Boolean)
         return (
@@ -99,7 +101,7 @@ function Tracker({ area }: { area: Area }) {
               meta={meta.length > 0 && <span className="tracker-meta">{meta.map(m => <span key={String(m)}>{m}</span>)}</span>}
               urgent={isUrgent(item, now)}
               done={item.done}
-              onToggle={() => { holdFocus(); void save({ ...item, done: !item.done }) }}
+              onToggle={() => { holdFocus(); if (!item.done) linger(item.id); void save({ ...item, done: !item.done }) }}
               onOpen={() => setEditing(item)}
             />
             {item.progress && !item.done && (
@@ -126,6 +128,7 @@ function Tracker({ area }: { area: Area }) {
         </div>
       </header>
 
+      <div className="cols">
       <div className="life-box" tabIndex={-1}>
         <Panel title="Open">
           {open.length ? list(open) : <p className="tracker-dim">{finished.length ? 'Nothing open.' : 'Add the first thing to track. A date and progress are optional.'}</p>}
@@ -136,6 +139,11 @@ function Tracker({ area }: { area: Area }) {
             </details>
           )}
         </Panel>
+      </div>
+      <div className="cols-side">
+        {items.length > 0 && <Panel title="So far"><Stats list={[['Open', open.length], ['Finished', finished.length]]} /></Panel>}
+        <MiniMonth items={open} now={now} />
+      </div>
       </div>
 
       <Sheet open={sheet === 'rename'} onClose={() => setSheet(null)} title="Rename tracker">

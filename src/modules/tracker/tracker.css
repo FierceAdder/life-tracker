@@ -1,5 +1,5 @@
 /* Tracker page and tracker settings. Tokens only. */
-.tracker-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-content: start; max-width: var(--column); }
+.tracker-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-content: start; }
 .tracker-head { display: grid; gap: var(--s2); }
 .tracker-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .tracker-actions .btn { max-width: 100%; overflow-wrap: anywhere; }

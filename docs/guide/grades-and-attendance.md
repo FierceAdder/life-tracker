@@ -6,6 +6,7 @@ The rules behind SGPA, CGPA and attendance. They are pure functions: they read w
 |---|---|
 | `src/lib/grades.ts` | `sgpa`, `cgpa` |
 | `src/lib/attendance.ts` | `attendance`, `subjectAttendance` |
+| `src/lib/marks.ts` | `markTotal` |
 
 Test them with `npx vitest run src/lib/grades.test.ts src/lib/attendance.test.ts`.
 
@@ -40,6 +41,15 @@ CGPA is the same sum over every semester together. If semester 1 was 8.0 over 20
 - With no graded credits the value is empty (`null`), not 0.
 - A semester entered by hand (SGPA and credits) replaces that semester's subjects in the CGPA.
 - Hidden subjects still count. Your own trackers never do.
+
+## Marks
+
+Mid-sems, internals, quizzes, labs: each has a name, the marks you got and what they are out of. They are kept on the subject (`subject.marks`).
+
+- One without "Marks you got" is waiting to be marked. It is left out of the total on both sides, so it does not count as zero.
+- The total is plain addition, with no weights: 24 / 30 and 8 / 10 make 32 / 40, 80%.
+- Getting more than the full marks is allowed, for bonus marks.
+- Marks never change SGPA or CGPA. Only the grade does.
 
 ## Attendance
 
@@ -76,6 +86,7 @@ A Monday and Wednesday class, semester starting Monday 7 December, read at noon 
 | File | Holds |
 |---|---|
 | `src/modules/college/Grades.tsx` | CGPA, SGPA, grade pickers, past semesters |
+| `src/modules/college/Marks.tsx` | the Marks panel of a subject, the small labels under Grades, and the form |
 | `src/modules/college/Attendance.tsx` | one subject's attendance, and `NoClassesToday` |
 | `src/modules/college/Settings.tsx` | current semester and dates, attendance, grade scale |
 | `src/modules/college/college-marks.css` | their styles |
@@ -86,6 +97,7 @@ Each brings its own panels, so never mount one inside a `Panel`. Test them with 
 
 - The current CGPA and this semester's SGPA are at the top, then each semester, the current one first.
 - Picking a grade saves it and both numbers change at once. Hidden subjects are listed and marked, because they still count.
+- **Add marks** next to a subject records a mid-sem or internal; what is recorded shows under its name. Change or delete them on the subject's page. Deleting offers Undo.
 - A grade no longer in your scale stays on the subject, marked "not in your scale", and counts as pending.
 - **Add a past semester** takes a semester number, an SGPA from 0 to your scale's highest points (2 decimals at most) and credits above 0. It refuses the current semester and one already entered by hand.
 - A semester entered by hand says so and ignores its subjects. **Use subjects instead** switches back; with no subjects it is **Remove semester**. Both offer Undo.

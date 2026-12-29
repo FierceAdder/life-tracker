@@ -4,7 +4,7 @@ import { useVisibleItems } from '../../data/selectors'
 import { isUrgent } from '../../lib/attention'
 
 export default function GoalsCard() {
-  const goals = useVisibleItems().filter(i => i.module === 'goals' && !i.done).sort(byDate).slice(0, 3)
+  const goals = useVisibleItems().filter(i => i.module === 'goals' && !i.done).sort(byDate).slice(0, 5)
   const now = useNow()
   if (!goals.length) return <Empty text="Progress on your goals shows here." add="Add a goal" to="/m/goals" />
   return (

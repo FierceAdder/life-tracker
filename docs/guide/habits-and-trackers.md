@@ -14,7 +14,9 @@ Each habit shows the last 14 days, oldest first, today marked. On a narrow scree
 
 - Press a planned day to tick it, again to untick it. Unplanned days cannot be pressed, and future days are not shown.
 - The count ("9 of 12 planned days") covers only planned days in those 14. Days before the habit was made are not planned.
-- There are no streaks, warnings or reminders. A missed day is just a ring.
+- There are no warnings or reminders. A missed day is just a ring.
+- **In a row** counts planned days done one after another up to today. Days off and cancelled days are skipped, and today only counts once it is done.
+- **Half a year** has a square for each of the last 26 weeks' days: the brighter, the more of that day's plan was done.
 - Changing the weekdays also changes which past days count. A tick on a day that is no longer planned is kept but not shown.
 - The page moves to the new day at midnight by itself.
 
@@ -35,6 +37,7 @@ A tracker is your own list, such as books or applications. Create one in Setting
 
 - `src/modules/habits/`: `Page.tsx`, `habits.css`; ticks are logs with id `itemId:date`.
 - `src/modules/tracker/`: `Page.tsx`, `TrackerSettings.tsx` (for the Settings page), `NameForm.tsx` (create and rename), `tracker.css`. A tracker is an area with `module: 'tracker'`; its items are tasks.
+- `src/lib/habits.ts`: `streak` and `habitDays`.
 - Items are added and edited with `ItemEditor` (see [college.md](college.md)).
 
 Run `npx vitest run src/modules/habits src/modules/tracker`.

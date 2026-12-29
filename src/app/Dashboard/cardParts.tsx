@@ -2,6 +2,7 @@
 import { Link } from 'react-router'
 import type { DateStr, Item, ItemLog } from '../../data/types'
 import { daysBetween, formatDay, formatTime, minutesOf, toDateStr, addDays } from '../../lib/dates'
+import { isUrgent } from '../../lib/attention'
 import { endMinute, occurrences } from '../../lib/occurrences'
 
 export function hrefFor(item: Item): string {
@@ -53,6 +54,18 @@ export function Empty({ text, add, to }: { text: string; add: string; to: string
     <div className="dash-empty">
       <p>{text}</p>
       <Link className="btn btn-quiet" to={to}>{add}</Link>
+    </div>
+  )
+}
+
+/** The next thing in a card: how far off it is, large, then what it is. */
+export function Lead({ item, date, time, now }: { item: Item; date: DateStr; time: number | null; now: Date }) {
+  const days = daysBetween(toDateStr(now), date)
+  return (
+    <div className={isUrgent(item, now) ? 'dash-lead is-urgent' : 'dash-lead'}>
+      <strong>{days < 0 ? 'On now' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days} days`}</strong>
+      <span className="dash-fact">{item.title}</span>
+      <span className="row-meta">{when(item, date, time, now)}</span>
     </div>
   )
 }

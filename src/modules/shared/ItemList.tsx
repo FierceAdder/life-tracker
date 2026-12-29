@@ -5,14 +5,14 @@ import type { DateStr, Item } from '../../data/types'
 import { isUrgent } from '../../lib/attention'
 import { addDays, daysBetween, formatDay, formatTime, minutesOf, toDateStr } from '../../lib/dates'
 import { endMinute, occurrences } from '../../lib/occurrences'
-import { Button, Row, useToast } from '../../ui'
+import { Button, linger, Row, useLingering, useToast } from '../../ui'
 import ItemEditor, { cleanUrl } from '../college/ItemEditor'
 import { bySoonest, dayInText, daysLeft, isPast } from '../college/parts'
 import './shared.css'
 
-/** Heading, Add button and the editor. `blank` makes the new item. */
-export function ModulePage({ title, add, blank, children }: {
-  title: string; add: string; blank: () => Item; children: (open: (item: Item) => void) => ReactNode
+/** Heading, Add button and the editor. `blank` makes the new item, `side` is the second column. */
+export function ModulePage({ title, add, blank, side, children }: {
+  title: string; add: string; blank: () => Item; side?: ReactNode; children: (open: (item: Item) => void) => ReactNode
 }) {
   const [editing, setEditing] = useState<Item | null>(null)
   return (
@@ -21,7 +21,10 @@ export function ModulePage({ title, add, blank, children }: {
         <h1>{title}</h1>
         <Button type="button" variant="solid" onClick={() => setEditing(blank())}>{add}</Button>
       </header>
-      <div className="life-box" tabIndex={-1}>{children(setEditing)}</div>
+      <div className="cols">
+        <div className="life-box" tabIndex={-1}>{children(setEditing)}</div>
+        {side && <div className="cols-side">{side}</div>}
+      </div>
       {editing && <ItemEditor item={editing} onClose={() => setEditing(null)} />}
     </div>
   )
@@ -56,6 +59,7 @@ export function useToggleDone() {
   const undo = useUndoDone()
   return (item: Item) => {
     holdFocus()
+    if (!item.done) linger(item.id)
     store.save('items', { ...item, done: !item.done }).then(
       () => toast(item.done ? 'Marked not done' : 'Marked done', () => {
         undo(item).catch(() => toast('Could not undo. Check your connection.'))
@@ -136,7 +140,9 @@ export function Agenda({ items, now, onOpen, lead, details }: {
   const toast = useToast()
   const toggleDone = useToggleDone()
   const today = toDateStr(now)
-  const entries = useEntries(items, now).sort((a, b) =>
+  const lingering = useLingering()
+  // Placed as if still open for a moment after a tick, then shown where it belongs.
+  const entries = useEntries(items.map(i => (lingering.has(i.id) ? { ...i, done: false } : i)), now).sort((a, b) =>
     Number(b.overdue) - Number(a.overdue) || bySoonest({ ...a.item, date: a.date }, { ...b.item, date: b.date }))
 
   const nameOf = (e: Entry) =>
@@ -158,8 +164,8 @@ export function Agenda({ items, now, onOpen, lead, details }: {
     )
   }
 
-  const list = (rows: Entry[]) => (
-    <ul className="life-list">
+  const list = (rows: Entry[], open = true) => (
+    <ul className={open ? 'life-list open-list' : 'life-list'}>
       {rows.map(e => (
         <li key={e.item.id} className={e.urgent ? 'life-entry is-urgent' : 'life-entry'}>
           {lead(e)}
@@ -167,7 +173,7 @@ export function Agenda({ items, now, onOpen, lead, details }: {
             title={e.item.title}
             meta={<span className="life-meta">{details(e).filter(Boolean).map((part, i) => <span key={i}>{part}</span>)}</span>}
             urgent={e.urgent}
-            done={e.done}
+            done={e.done || items.some(i => i.id === e.item.id && i.done)}
             onToggle={e.item.kind === 'task' && e.item.source === 'user' ? () => toggle(e) : undefined}
             onOpen={() => onOpen(e.item)}
           />
@@ -189,7 +195,7 @@ export function Agenda({ items, now, onOpen, lead, details }: {
         ) : null
       })}
       {past.length === entries.length && <p className="life-dim">Nothing coming up.</p>}
-      <Fold label="Past" count={past.length}>{list(past)}</Fold>
+      <Fold label="Past" count={past.length}>{list(past, false)}</Fold>
     </>
   )
 }

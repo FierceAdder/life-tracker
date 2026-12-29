@@ -2,11 +2,11 @@
 
 ## The College page (`/m/college`)
 
-From top to bottom: what is due (unfinished assignments and coming exams, with or without a subject, soonest first, undated last; "Add assignment" and "Add exam" sit here), the classes of the next 7 days, the subjects of the current semester (other semesters are folded away), then grades and timetable upload. With no subjects yet, it offers a timetable upload or "Add a subject".
+From top to bottom: what is due (unfinished assignments and coming exams, with or without a subject, soonest first, undated last; "Add assignment" and "Add exam" sit here), the classes of the next 7 days, the subjects of the current semester (other semesters are folded away), then timetable upload. Grades and marks are in the second column, or below on a narrow screen. With no subjects yet, it offers a timetable upload or "Add a subject".
 
 ## A subject (`/subject/:id`)
 
-Name, semester and credits, next class, assignments (finished ones folded), exams with days left (past ones folded), resource links, weekly classes and attendance.
+Name, semester and credits, next class, assignments (finished ones folded), exams with days left (past ones folded), marks, resource links, weekly classes and attendance.
 
 - A subject can have a short code (up to 12 characters). Lists where space is tight show the code; screen readers still hear the full name.
 - Renaming a subject renames the weekly classes that carry its old name.

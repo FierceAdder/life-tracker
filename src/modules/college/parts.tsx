@@ -5,7 +5,7 @@ import { useLatestData, useStore } from '../../data/StoreContext'
 import { newId, type Area, type Item } from '../../data/types'
 import { daysBetween, formatDay, formatTime, minutesOf, toDateStr } from '../../lib/dates'
 import { endMinute, type Occurrence } from '../../lib/occurrences'
-import { Button, Field, Row, Sheet, useToast } from '../../ui'
+import { Button, Field, linger, Row, Sheet, useToast } from '../../ui'
 
 /** After a failed submit, once its errors are on screen. */
 export const focusFirstInvalid = (form: HTMLElement) => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
@@ -59,6 +59,7 @@ export function DueRow({ item, subject, onOpen }: RowProps) {
   }
 
   const toggle = () => {
+    if (!item.done) linger(item.id)
     store.save('items', { ...item, done: !item.done }).then(
       () => toast(item.done ? 'Marked not done' : 'Marked done', () => {
         // Only `done` goes back, and only if the item is still there: it may have been changed or deleted since.

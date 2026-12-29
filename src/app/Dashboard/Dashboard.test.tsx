@@ -124,9 +124,33 @@ it('opens a row on its subject page', () => {
   expect(screen.getByTestId('where')).toHaveTextContent('/subject/os')
 })
 
+it('opens a card from anywhere on it, but not from its controls or while arranging', () => {
+  show()
+  const where = () => screen.getByTestId('where').textContent
+  fireEvent.click(region('Habits').getByRole('checkbox', { name: 'Drink 2 litres of water' }))
+  expect(where()).toBe('/')
+  press('Edit layout')
+  fireEvent.click(region('Gym').getByText('Last workout'))
+  expect(where()).toBe('/')
+  press('Cancel')
+  fireEvent.click(region('Gym').getByText('Last workout'))
+  expect(where()).toBe('/m/gym')
+})
+
+it('strikes a ticked row through in place, then lets it go', async () => {
+  show()
+  const box = () => region('Needs attention').queryByRole('checkbox', { name: 'OS scheduling assignment' })
+  fireEvent.click(box()!)
+  await flush()
+  expect(box()).toBeChecked()
+  expect(box()!.closest('.row')).toHaveClass('is-done')
+  act(() => { vi.advanceTimersByTime(800) })
+  expect(box()).not.toBeInTheDocument()
+})
+
 it('marks 14 days, naming exams for screen readers', () => {
   show()
-  const days = region('Next 14 days').getAllByRole('link')
+  const days = region('Next 14 days').getAllByRole('listitem').map(li => within(li).getByRole('link'))
   expect(days).toHaveLength(14)
   expect(days[0]).toHaveAttribute('href', '/calendar?day=2026-12-30')
   expect(days[0]).toHaveAccessibleName('Today, Wednesday 30 December: nothing marked') // classes and habits are not marked

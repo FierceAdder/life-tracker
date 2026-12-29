@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { useNow } from '../../app/Dashboard/useNow'
 import { useVisibleItems } from '../../data/selectors'
 import { useStore } from '../../data/StoreContext'
 import { newItem, type DateStr, type Item } from '../../data/types'
 import { addDays, toDateStr, weekday } from '../../lib/dates'
 import { occurrences } from '../../lib/occurrences'
-import { Button, Panel, useToast } from '../../ui'
+import { habitDays, streak } from '../../lib/habits'
+import { Button, Panel, Stats, useToast } from '../../ui'
 import ItemEditor from '../college/ItemEditor'
 import '../shared/shared.css'
+import HabitsCard from './Card'
+import '../../app/Dashboard/dash.css'
 import './habits.css'
 
 const SHORT = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
@@ -27,6 +30,8 @@ export default function HabitsPage() {
         <h1>Habits</h1>
         <Button type="button" variant="solid" onClick={add}>Add habit</Button>
       </header>
+      <div className="cols">
+      <div className="cols-main">
       <Panel title="Last 14 days">
         {items.length ? (
           <>
@@ -41,8 +46,56 @@ export default function HabitsPage() {
           </>
         ) : <p className="habits-empty">No habits yet. Add one and choose the days you plan it.</p>}
       </Panel>
+      {items.length > 0 && <HalfYear items={items} today={today} />}
+      </div>
+      {items.length > 0 && (
+        <div className="cols-side">
+          <Panel title="Today"><div className="dash habits-today"><HabitsCard /></div></Panel>
+          <Runs items={items} today={today} />
+        </div>
+      )}
+      </div>
       {editing && <ItemEditor item={editing} onClose={() => setEditing(null)} />}
     </div>
+  )
+}
+
+const WEEKS = 26
+
+/** Half a year of days, a column a week: the brighter, the more of that day's plan was done. */
+function HalfYear({ items, today }: { items: Item[]; today: DateStr }) {
+  const { logs } = useStore().data
+  const monday = addDays(today, -((weekday(today) + 6) % 7))
+  const days = habitDays(items, logs, addDays(monday, (1 - WEEKS) * 7), WEEKS * 7)
+  const past = days.filter(d => d.date <= today && d.planned)
+  const full = past.filter(d => d.done === d.planned).length
+  const label = `Last ${WEEKS} weeks: everything planned was done on ${full} of ${past.length} days.`
+  return (
+    <Panel title="Half a year">
+      <div className="habits-year" role="img" aria-label={label}>
+        {days.map(d => (
+          <i key={d.date} className={d.date > today ? 'is-ahead' : d.planned ? '' : 'is-free'}
+            title={d.date > today ? undefined : `${spoken(d.date)}: ${d.planned ? `${d.done} of ${d.planned}` : 'nothing planned'}`}
+            style={{ '--done': d.planned ? d.done / d.planned : 0 } as CSSProperties} />
+        ))}
+      </div>
+      <p className="habits-count">{label}</p>
+    </Panel>
+  )
+}
+
+function Runs({ items, today }: { items: Item[]; today: DateStr }) {
+  const { logs } = useStore().data
+  const days = habitDays(items, logs, addDays(today, -29), 30)
+  const [done, planned] = [days.reduce((n, d) => n + d.done, 0), days.reduce((n, d) => n + d.planned, 0)]
+  const runs = items.map(item => ({ item, run: streak(item, logs, today) })).sort((a, b) => b.run - a.run)
+  return (
+    <Panel title="In a row">
+      <ul className="habits-runs">
+        {runs.map(({ item, run }) => <li key={item.id}><span>{item.title}</span><strong>{run}</strong></li>)}
+      </ul>
+      <Stats list={[['Done in 30 days', done], ['Planned', planned]]} />
+    </Panel>
   )
 }
 

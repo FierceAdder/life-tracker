@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { useMemoryStore } from '../../data/memoryStore'
@@ -51,7 +51,7 @@ it('creates a tracker with a name and goes to it', async () => {
   const user = show('/settings')
   await user.type(screen.getByLabelText('Name'), '  Films  ')
   await user.click(button('Create tracker'))
-  expect(screen.getByRole('heading', { level: 1, name: 'Films' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Films' })).toBeInTheDocument()
   expect(store.data.areas.at(-1)).toMatchObject({ module: 'tracker', name: 'Films', hidden: false, subject: null })
 })
 
@@ -89,7 +89,7 @@ it('adds one to progress and undoes it', async () => {
 it('folds finished items away', async () => {
   const user = show()
   await user.click(screen.getByRole('checkbox', { name: 'Return library book' }))
-  expect(titles()).toEqual(['A novel'])
+  await waitFor(() => expect(titles()).toEqual(['A novel']))
   expect(screen.getByText('Finished (1)')).toBeInTheDocument()
 })
 

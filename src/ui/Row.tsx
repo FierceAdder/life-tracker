@@ -8,7 +8,7 @@ export function Row({ title, meta, done, onToggle, urgent, onOpen }: Props) {
   const text = (
     <>
       {done && !onToggle && <span className="sr-only">Done: </span>}
-      <span className="row-title">{title}</span>
+      <span className="row-title"><span className="strike">{title}</span></span>
       {meta && <span className="row-meta">{meta}</span>}
     </>
   )

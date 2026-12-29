@@ -1,7 +1,7 @@
 import type { Routine, SetEntry, Workout } from '../data/types'
 import { sampleData } from '../data/sample'
 import exercises from '../modules/gym/exercises.json'
-import { bestSet, isNewBest, lastSets, progress, startWorkout } from './gym'
+import { bestSet, isNewBest, lastSets, progress, REGIONS, regionSets, startWorkout, weeklySets } from './gym'
 
 const set = (weight: number, reps: number, done = true, exerciseId = 'squat'): SetEntry =>
   ({ exerciseId, weight, reps, done })
@@ -98,4 +98,27 @@ describe('exercise list', () => {
     const used = [...routines.flatMap(r => r.exercises), ...workouts.flatMap(w => w.sets)].map(x => x.exerciseId)
     expect(used.filter(id => !ids.has(id))).toEqual([])
   })
+})
+
+it('counts ticked sets per part of the body within the days asked for', () => {
+  const list = [{ id: 'squat', name: 'Squat', muscles: ['quadriceps'] }, { id: 'row', name: 'Row', muscles: ['lats', 'middle back'] }]
+  const all = [
+    workout('old', '2026-12-20', [set(50, 5)]),
+    workout('new', '2026-12-28', [set(50, 5), set(50, 5, false), set(30, 8, true, 'row')]),
+    workout('live', '2026-12-30', [set(50, 5)], false),
+  ]
+  const sums = regionSets(all, list, '2026-12-24', '2026-12-30')
+  expect(sums).toMatchObject({ quadriceps: 2, 'upper-back': 1, chest: 0 }) // a row works two back muscles, but it is one set
+})
+
+it('has a place on the figure for every muscle in the exercise list', () => {
+  const placed = new Set<string>(REGIONS.flatMap(r => r.muscles))
+  expect([...new Set(exercises.flatMap(e => e.muscles))].filter(m => !placed.has(m))).toEqual([])
+})
+
+it('sums finished workouts by week, Monday first', () => {
+  const all = [workout('a', '2026-12-27', [set(50, 5)]), workout('b', '2026-12-28', [set(50, 5), set(50, 5), set(50, 5, false)])]
+  expect(weeklySets(all, '2026-12-30', 2)).toEqual([
+    { from: '2026-12-21', sets: 1, workouts: 1 }, { from: '2026-12-28', sets: 2, workouts: 1 },
+  ])
 })

@@ -5,7 +5,7 @@ import type { LaptopCard, PhoneCard, Profile } from '../../data/types'
 export const COLS = 12
 export const MIN_W = 3
 export const MIN_H = 3
-const HEIGHTS: Record<string, number> = { college: 6, contests: 4, events: 4, goals: 5, quests: 3, habits: 5, gym: 4 }
+const HEIGHTS: Record<string, number> = { college: 6, contests: 4, events: 4, goals: 5, quests: 3, habits: 5, gym: 7 }
 
 export interface Layout { laptop: LaptopCard[]; phone: PhoneCard[] }
 
@@ -19,20 +19,28 @@ export function resolveLayout(saved: Profile['layout'], cardIds: string[]): Layo
   const phone = (saved?.phone ?? []).filter(c => on.has(c.i))
   let x = 0
   let y = Math.max(0, ...laptop.map(c => c.y + c.h))
-  let rowHeight = 0
+  let row: LaptopCard[] = []
+  // Every row is filled: cards in one row are as tall as the tallest, and a short last row is spread out.
+  const endRow = () => {
+    const h = Math.max(0, ...row.map(c => c.h))
+    row.forEach((c, n) => {
+      c.h = h
+      if (!saved) Object.assign(c, { x: (COLS / row.length) * n, w: COLS / row.length })
+    })
+    y += h
+    x = 0
+    row = []
+  }
   for (const i of cardIds) {
     if (!phone.some(c => c.i === i)) phone.push({ i, size: 'large' })
     if (laptop.some(c => c.i === i)) continue
-    const h = HEIGHTS[i] ?? 4
-    if (x + 4 > COLS) {
-      x = 0
-      y += rowHeight
-      rowHeight = 0
-    }
-    laptop.push({ i, x, y, w: 4, h })
+    const card = { i, x, y, w: 4, h: HEIGHTS[i] ?? 4 }
+    laptop.push(card)
+    row.push(card)
     x += 4
-    rowHeight = Math.max(rowHeight, h)
+    if (x === COLS) endRow()
   }
+  if (row.length) endRow()
   return { laptop: compact(laptop), phone }
 }
 

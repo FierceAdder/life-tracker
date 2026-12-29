@@ -1,5 +1,6 @@
-/* One column, so the sections are read in order. */
-.settings { max-width: 40rem; display: grid; gap: var(--s4); }
+/* Two columns where there is room, read left to right. */
+.settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: var(--s4); align-items: start; }
+.settings > h1 { grid-column: 1 / -1; }
 .settings-dim { font-size: var(--t-s); color: var(--dim); margin-bottom: var(--s3); }
 .settings-dim:last-child { margin-bottom: 0; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
