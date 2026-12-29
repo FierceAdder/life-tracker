@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useParams } from 'react-router'
 import { useMemoryStore } from '../data/memoryStore'
-import { localDate, sampleData } from '../data/sample'
+import { sampleData } from '../data/sample'
 import { StoreProvider, useStore } from '../data/StoreContext'
 import type { ModuleId } from '../data/types'
 import CalendarPage from '../features/calendar/CalendarPage'
+import { toDateStr } from '../lib/dates'
 import SubjectPage from '../modules/college/SubjectPage'
 import { MODULES } from '../modules/registry'
 import TrackerPage from '../modules/tracker/Page'
@@ -41,7 +42,7 @@ export function AppRoutes() {
 
 export default function App() {
   // Sample data in memory until sign-in and sync arrive; nothing survives a reload.
-  const [initial] = useState(() => sampleData(localDate(new Date())))
+  const [initial] = useState(() => sampleData(toDateStr(new Date())))
   const store = useMemoryStore(initial)
   return (
     <StoreProvider store={store}>

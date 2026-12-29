@@ -1,13 +1,9 @@
 // Made-up data for development, tests and the demo. Every date is relative to `today`.
+import { addDays } from '../lib/dates'
 import { DEFAULT_PROFILE, newItem, type Area, type Data, type DateStr, type Item, type ItemLog, type Workout } from './types'
 
-export function localDate(d: Date): DateStr {
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-')
-}
-
 export function sampleData(today: DateStr): Data {
-  const [year, month, dayOfMonth] = today.split('-').map(Number)
-  const day = (offset: number) => localDate(new Date(year, month - 1, dayOfMonth + offset))
+  const day = (offset: number) => addDays(today, offset)
   const semesterStart = day(-30)
   const semesterEnd = day(90)
 
