@@ -9,7 +9,9 @@
     "test": "vitest run",
     "test:db": "vitest run --mode db",
     "e2e": "playwright test e2e",
-    "check": "tsc --noEmit && vitest run && vite build"
+    "check": "tsc --noEmit && vitest run && vite build",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop"
   },
   "dependencies": {
     "@fontsource-variable/albert-sans": "^6.0.0",
