@@ -22,7 +22,14 @@ export function isPast(item: Item, now: Date): boolean {
 export const bySoonest = (a: Item, b: Item) =>
   (a.date ?? '9999').localeCompare(b.date ?? '9999') || (a.time ?? 1440) - (b.time ?? 1440)
 
-type RowProps = { item: Item; subject?: string; onOpen: (item: Item) => void }
+/** The short code where space is tight, still read out as the full name. */
+export function SubjectName({ area, suffix = '' }: { area: Area; suffix?: string }) {
+  const code = area.subject?.code
+  if (!code) return <>{area.name}{suffix}</>
+  return <><span aria-hidden="true">{code}{suffix}</span><span className="sr-only">{area.name}{suffix}</span></>
+}
+
+type RowProps = { item: Item; subject?: Area; onOpen: (item: Item) => void }
 
 /** An assignment or exam, saying in words when it is due. Colour only repeats what the words say. */
 export function DueRow({ item, subject, onOpen }: RowProps) {
@@ -59,7 +66,7 @@ export function DueRow({ item, subject, onOpen }: RowProps) {
     <li>
       <Row
         title={item.title}
-        meta={subject ? <span className="college-meta"><span>{exam ? `${subject} exam` : subject}</span><span>{when}</span></span> : when}
+        meta={subject ? <span className="college-meta"><span><SubjectName area={subject} suffix={exam ? ' exam' : ''} /></span><span>{when}</span></span> : when}
         urgent={urgent}
         done={item.done}
         onToggle={!exam && item.source === 'user' ? toggle : undefined}
@@ -76,6 +83,9 @@ export function CancelClass({ occurrence: { item, date, status } }: { occurrence
   const id = `${item.id}:${date}`
   const cancelled = status === 'cancelled'
   const day = formatDay(date, toDateStr(new Date()))
+  const area = store.data.areas.find(a => a.id === item.areaId)
+  // A toast is narrow: say the short code when the class is named after its subject.
+  const short = (area?.name === item.title && area.subject?.code) || item.title
 
   const flip = () => {
     const before = store.data.logs.find(l => l.id === id)
@@ -85,7 +95,7 @@ export function CancelClass({ occurrence: { item, date, status } }: { occurrence
       return
     }
     store.save('logs', { id, itemId: item.id, date, status: 'cancelled' }).then(
-      () => toast(`Cancelled ${item.title} on ${day}`, () => {
+      () => toast(`Cancelled ${short} on ${dayInText(date, toDateStr(new Date()))}`, () => {
         // Attendance may already have marked this day: put that back rather than dropping it.
         ;(before ? store.save('logs', before) : store.remove('logs', id)).catch(failed)
       }),
@@ -107,6 +117,7 @@ export function SubjectSheet({ subject, onClose }: { subject?: Area; onClose: ()
   const [id] = useState(() => subject?.id ?? newId())
   const [name, setName] = useState(subject?.name ?? '')
   const [semester, setSemester] = useState(String(subject?.subject?.semester ?? store.data.profile.currentSemester))
+  const [code, setCode] = useState(subject?.subject?.code ?? '')
   const [credits, setCredits] = useState(String(subject?.subject?.credits ?? ''))
   const [errors, setErrors] = useState<{ name?: string; semester?: string; credits?: string }>({})
   const [failed, setFailed] = useState('')
@@ -125,8 +136,13 @@ export function SubjectSheet({ subject, onClose }: { subject?: Area; onClose: ()
     try {
       await store.save('areas', {
         id, module: 'college', name: name.trim(), hidden: subject?.hidden ?? false,
-        subject: { grade: null, ...subject?.subject, semester: Number(semester), credits: Number(credits) },
+        subject: { grade: null, ...subject?.subject, semester: Number(semester), credits: Number(credits), code: code.trim() || undefined },
       })
+      // Weekly classes are named after their subject, so they follow a rename.
+      if (subject && subject.name !== name.trim()) {
+        const named = store.data.items.filter(i => i.areaId === id && i.kind === 'class' && i.title === subject.name)
+        await Promise.all(named.map(i => store.save('items', { ...i, title: name.trim() })))
+      }
       onClose()
     } catch {
       busy.current = false
@@ -138,6 +154,7 @@ export function SubjectSheet({ subject, onClose }: { subject?: Area; onClose: ()
     <Sheet open onClose={onClose} title={subject ? 'Edit subject' : 'Add subject'}>
       <form className="college-form" onSubmit={submit} noValidate>
         <Field label="Name" value={name} error={errors.name} onChange={e => setName(e.target.value)} autoFocus={!subject} autoComplete="off" />
+        <Field label="Short name or code" value={code} maxLength={12} onChange={e => setCode(e.target.value)} autoComplete="off" />
         <div className="college-pair">
           <Field label="Semester" type="number" min={1} inputMode="numeric" value={semester} error={errors.semester} onChange={e => setSemester(e.target.value)} />
           <Field label="Credits" type="number" min={0} inputMode="decimal" value={credits} error={errors.credits} onChange={e => setCredits(e.target.value)} />

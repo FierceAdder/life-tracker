@@ -9,7 +9,7 @@ import { occurrences } from '../../lib/occurrences'
 import { Button, Panel } from '../../ui'
 import Grades from './Grades'
 import ItemEditor from './ItemEditor'
-import { bySoonest, CancelClass, DueRow, isPast, SubjectSheet } from './parts'
+import { bySoonest, CancelClass, DueRow, isPast, SubjectName, SubjectSheet } from './parts'
 import './college.css'
 
 export default function CollegePage() {
@@ -21,7 +21,7 @@ export default function CollegePage() {
   const today = toDateStr(now)
 
   const subjects = data.areas.filter(a => a.module === 'college' && !a.hidden)
-  const nameOf = (id: string | null) => subjects.find(s => s.id === id)?.name
+  const areaOf = (id: string | null) => subjects.find(s => s.id === id)
   const due = items
     .filter(i => (i.kind === 'assignment' && !i.done) || (i.kind === 'exam' && !isPast(i, now)))
     .sort(bySoonest)
@@ -41,6 +41,7 @@ export default function CollegePage() {
           <li key={s.id}>
             <Link to={`/subject/${s.id}`}>
               <span className="college-name">{s.name}</span>
+              {s.subject?.code && <span className="college-dim">{s.subject.code}</span>}
               <span className="college-dim">{s.subject?.credits ? `${s.subject.credits} credits` : 'Non-credit'}</span>
               {open > 0 && <span className="college-dim">{open} to do</span>}
             </Link>
@@ -53,7 +54,7 @@ export default function CollegePage() {
   const duePanel = (
     <Panel title="What is due">
       {due.length
-        ? <ul className="college-list">{due.map(i => <DueRow key={i.id} item={i} subject={nameOf(i.areaId)} onOpen={setEditing} />)}</ul>
+        ? <ul className="college-list">{due.map(i => <DueRow key={i.id} item={i} subject={areaOf(i.areaId)} onOpen={setEditing} />)}</ul>
         : <p className="college-dim">No assignments or exams are waiting.</p>}
     </Panel>
   )
@@ -85,16 +86,21 @@ export default function CollegePage() {
                   <div key={date} className="college-day">
                     <h3>{formatDay(date, today)}</h3>
                     <ul className="college-list">
-                      {week.filter(o => o.date === date).map(o => (
-                        <li key={o.item.id} className={o.status === 'cancelled' ? 'college-class is-cancelled' : 'college-class'}>
-                          <button type="button" onClick={() => setEditing(o.item)}>
-                            <span className="college-time">{o.time === null ? 'All day' : formatTime(o.time)}</span>
-                            <span className="college-name">{o.item.title}</span>
-                            <span className="college-dim">{o.status === 'cancelled' ? 'Cancelled' : o.item.place}</span>
-                          </button>
-                          <CancelClass occurrence={o} />
-                        </li>
-                      ))}
+                      {week.filter(o => o.date === date).map(o => {
+                        const area = areaOf(o.item.areaId)
+                        return (
+                          <li key={o.item.id} className={o.status === 'cancelled' ? 'college-class is-cancelled' : 'college-class'}>
+                            <button type="button" onClick={() => setEditing(o.item)}>
+                              <span className="college-time">{o.time === null ? 'All day' : formatTime(o.time)}</span>
+                              <span className="college-name">
+                                {area && o.item.title === area.name ? <SubjectName area={area} /> : o.item.title}
+                              </span>
+                              <span className="college-dim">{o.status === 'cancelled' ? 'Cancelled' : o.item.place}</span>
+                            </button>
+                            <CancelClass occurrence={o} />
+                          </li>
+                        )
+                      })}
                     </ul>
                   </div>
                 ))}

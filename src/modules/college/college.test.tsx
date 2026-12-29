@@ -99,6 +99,45 @@ describe('college page', () => {
   })
 })
 
+describe('short codes', () => {
+  const LONG = 'Foundations of Artificial Intelligence and Computational Agents'
+
+  it('saves a trimmed code of up to 12 characters', async () => {
+    const user = show('/subject/dbms')
+    await user.click(button('Edit subject'))
+    const input = screen.getByLabelText('Short name or code')
+    expect(input).toHaveAttribute('maxlength', '12')
+    await user.type(input, ' CS301 ')
+    await user.click(button('Save'))
+    expect(store.data.areas.find(a => a.id === 'dbms')!.subject!.code).toBe('CS301')
+    expect(screen.getByRole('heading', { level: 1, name: 'DBMS' })).toBeInTheDocument()
+  })
+
+  it('renames weekly classes along with their subject', async () => {
+    const user = show('/subject/dbms')
+    await user.click(button('Edit subject'))
+    await user.clear(screen.getByLabelText('Name'))
+    await user.type(screen.getByLabelText('Name'), 'Databases')
+    await user.click(button('Save'))
+    expect(store.data.items.filter(i => i.areaId === 'dbms' && i.kind === 'class').map(i => i.title)).toEqual(['Databases'])
+  })
+
+  it('shows the code in tight lists, keeping the full name for screen readers', () => {
+    const data = sampleData(TODAY)
+    const dbms = data.areas.find(a => a.id === 'dbms')!
+    dbms.name = LONG
+    dbms.subject!.code = 'CI53'
+    data.items = data.items.map(i => (i.kind === 'class' && i.areaId === 'dbms' ? { ...i, title: LONG } : i))
+    show('/m/college', data)
+    for (const region of ["This week's classes", 'What is due']) {
+      const short = panel(region).getAllByText('CI53', { exact: false })[0]
+      expect(short).toHaveAttribute('aria-hidden', 'true')
+      expect(panel(region).getAllByText(LONG, { exact: false })[0]).toHaveClass('sr-only')
+    }
+    expect(panel('Subjects').getByText(LONG)).not.toHaveClass('sr-only')
+  })
+})
+
 describe('subject page', () => {
   it('shows next class, exams with days left, assignments and links', () => {
     const data = sampleData(TODAY)

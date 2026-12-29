@@ -92,6 +92,7 @@ function Subject({ area }: { area: Area }) {
       <header className="college-head">
         <Link className="college-back" to="/m/college">College</Link>
         <h1>{area.name}</h1>
+        {area.subject?.code && <p className="college-dim">{area.subject.code}</p>}
         <p className="college-dim">
           Semester {area.subject?.semester}, {area.subject?.credits ? `${area.subject.credits} credits` : 'non-credit'}
         </p>

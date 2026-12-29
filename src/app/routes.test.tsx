@@ -24,8 +24,8 @@ it.each([
   ['/', 'Dashboard'],
   ['/calendar', 'CalendarPage'],
   ['/m/gym', 'GymPage'],
-  ['/m/college', 'CollegePage'],
-  ['/subject/dbms', 'SubjectPage dbms'],
+  ['/m/college', 'What is due'],
+  ['/subject/dbms', 'Semester 2, 4 credits'],
   ['/tracker/reading', 'TrackerPage reading'],
   ['/settings', 'Settings'],
 ])('%s shows %s', (path, text) => {
