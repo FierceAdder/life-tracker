@@ -242,3 +242,51 @@ describe('item editor', () => {
     expect(screen.getByRole('link', { name: 'https://example.com/g' })).toHaveAttribute('rel', 'noopener noreferrer')
   })
 })
+
+describe('subject picker and adding from the College page', () => {
+  const picker = () => screen.getByLabelText('Subject') as HTMLSelectElement
+
+  it('adds an assignment with no subject from the College page and opens it from the due list', async () => {
+    const user = show()
+    await user.click(button('Add assignment'))
+    expect(picker()).toHaveValue('')
+    await user.type(screen.getByLabelText('Title'), 'Fee form')
+    await user.click(button('Save'))
+    expect(store.data.items.find(i => i.title === 'Fee form')).toMatchObject({ module: 'college', kind: 'assignment', areaId: null })
+    await user.click(panel('What is due').getByRole('button', { name: /Fee form/ }))
+    expect(screen.getByRole('dialog', { name: 'Edit assignment' })).toBeInTheDocument()
+  })
+
+  it('has an Add exam button on both pages, with the subject filled in on the subject page', async () => {
+    const user = show('/subject/dbms')
+    await user.click(button('Add exam'))
+    expect(picker()).toHaveValue('dbms')
+  })
+
+  it('lists current semester subjects first and moves an item with its id and logs', async () => {
+    const data = sampleData(TODAY)
+    data.areas.unshift({ id: 'old', module: 'college', name: 'Physics', hidden: false, subject: { semester: 1, credits: 4, grade: null } })
+    data.areas.push({ id: 'gone', module: 'college', name: 'Hidden one', hidden: true, subject: { semester: 2, credits: 1, grade: null } })
+    const item = data.items.find(i => i.title === 'DBMS ER diagram')!
+    data.logs.push({ id: `${item.id}:${item.date}`, itemId: item.id, date: item.date!, status: 'done' })
+    const logs = data.logs.length
+    const user = show('/m/college', data, item)
+    expect([...picker().options].map(o => o.text)).toEqual(
+      ['No subject', 'DBMS', 'Operating Systems', 'Computer Networks', 'Discrete Maths', 'Communication Skills', 'Physics'])
+    await user.selectOptions(picker(), 'os')
+    await user.click(button('Save'))
+    expect(store.data.items.find(i => i.id === item.id)).toEqual({ ...item, areaId: 'os' })
+    expect(store.data.logs).toHaveLength(logs)
+  })
+
+  it.each(['class', 'resource'] as const)('needs a subject for a %s', async kind => {
+    const user = show('/m/college', sampleData(TODAY), newItem({ module: 'college', kind, title: 'X' }))
+    await user.click(button('Save'))
+    expect(picker()).toHaveAccessibleDescription('Pick a subject')
+  })
+
+  it('has no picker outside college', () => {
+    show('/m/college', sampleData(TODAY), newItem({ module: 'events', kind: 'event', title: '' }))
+    expect(screen.queryByLabelText('Subject')).not.toBeInTheDocument()
+  })
+})

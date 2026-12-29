@@ -2,7 +2,7 @@
 
 ## The College page (`/m/college`)
 
-From top to bottom: what is due (unfinished assignments and coming exams from every subject, soonest first, undated last), the classes of the next 7 days, the subjects of the current semester (other semesters are folded away), then grades and timetable upload. With no subjects yet, it offers a timetable upload or "Add a subject".
+From top to bottom: what is due (unfinished assignments and coming exams, with or without a subject, soonest first, undated last; "Add assignment" and "Add exam" sit here), the classes of the next 7 days, the subjects of the current semester (other semesters are folded away), then grades and timetable upload. With no subjects yet, it offers a timetable upload or "Add a subject".
 
 ## A subject (`/subject/:id`)
 
@@ -24,6 +24,8 @@ const [editing, setEditing] = useState<Item | null>(null)
 <Button onClick={() => setEditing(newItem({ module: 'events', kind: 'event', title: '' }))}>Add</Button>
 {editing && <ItemEditor item={editing} onClose={() => setEditing(null)} />}
 ```
+
+College assignments, exams, resources and classes have a Subject picker (this semester's subjects first). It is optional for assignments and exams and required for resources and classes. Moving an item keeps its id and logs. Other modules get the picker automatically for items with `module: 'college'`.
 
 Keep the item in state so its id stays the same: the editor treats an id the store does not have as new. It opens its own sheet, shows the fields that fit the kind and leaves the other fields as they were. `ToastProvider` must be above it.
 

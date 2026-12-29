@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useVisibleItems } from '../../data/selectors'
 import { useStore } from '../../data/StoreContext'
-import type { Area, Item } from '../../data/types'
+import { newItem, type Area, type Item } from '../../data/types'
 import TimetableUpload from '../../features/timetable/TimetableUpload'
 import { addDays, formatDay, formatTime, toDateStr } from '../../lib/dates'
 import { occurrences } from '../../lib/occurrences'
@@ -51,8 +51,11 @@ export default function CollegePage() {
     </ul>
   )
 
+  const add = (kind: 'assignment' | 'exam') => (
+    <Button type="button" onClick={() => setEditing(newItem({ module: 'college', kind, title: '' }))}>Add {kind}</Button>
+  )
   const duePanel = (
-    <Panel title="What is due">
+    <Panel title="What is due" action={<div className="college-add">{add('assignment')}{add('exam')}</div>}>
       {due.length
         ? <ul className="college-list">{due.map(i => <DueRow key={i.id} item={i} subject={areaOf(i.areaId)} onOpen={setEditing} />)}</ul>
         : <p className="college-dim">No assignments or exams are waiting.</p>}
