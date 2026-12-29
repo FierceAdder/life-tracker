@@ -258,3 +258,24 @@ it('runs the demo without signing in, and keeps its links inside it', async () =
   await userEvent.click(rail().getByRole('link', { name: 'Settings' }))
   expect(screen.queryByRole('button', { name: 'Delete account' })).not.toBeInTheDocument()
 })
+
+it('warns before signing out deletes unsaved gym sets, and an expired sign-in keeps them', async () => {
+  const user = userEvent.setup()
+  signIn('a', { ...empty(), profile: { ...empty().profile, name: 'A', setupDone: true } })
+  localStorage.setItem('gym-unsaved:a:w', '{}')
+  const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  open('/settings')
+  await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+  expect(ask).toHaveBeenCalledOnce()
+  expect(localStorage.getItem('gym-unsaved:a:w')).toBe('{}')
+
+  ask.mockReturnValue(true)
+  await user.click(screen.getByRole('button', { name: 'Sign out' }))
+  expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument()
+  expect(localStorage.getItem('gym-unsaved:a:w')).toBeNull()
+
+  localStorage.setItem('gym-unsaved:a:w', '{}')
+  act(() => h.listener('SIGNED_OUT', null))
+  expect(localStorage.getItem('gym-unsaved:a:w')).toBe('{}')
+  ask.mockRestore()
+})

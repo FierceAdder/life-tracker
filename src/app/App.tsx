@@ -10,6 +10,7 @@ import type { ModuleId, Profile } from '../data/types'
 import CalendarPage from '../features/calendar/CalendarPage'
 import { toDateStr } from '../lib/dates'
 import SubjectPage from '../modules/college/SubjectPage'
+import { clearUnsaved, hasUnsaved } from '../modules/gym/drafts'
 import { MODULES } from '../modules/registry'
 import TrackerPage from '../modules/tracker/Page'
 import { Button, Panel, Scene, Sheet } from '../ui'
@@ -102,10 +103,15 @@ function SignedInApp() {
   if (!who) return <SignIn />
   const { user, signedIn } = who
 
-  const signOut = async () => {
+  const leave = async () => {
     // 'local' signs this device out even with no connection; the synced store then clears its cache.
     await supabase!.auth.signOut({ scope: 'local' })
+    clearUnsaved(user.id)
     navigate('/')
+  }
+  const signOut = async () => {
+    if (hasUnsaved(user.id) && !window.confirm('Some gym sets are not saved yet. Signing out deletes them. Sign out?')) return
+    await leave()
   }
   const account: Account = {
     email: user.email ?? '',
@@ -113,7 +119,7 @@ function SignedInApp() {
     async deleteAccount() {
       const { error } = await supabase!.functions.invoke('delete-account')
       if (error) throw error
-      await signOut()
+      await leave()
     },
   }
   // Keyed, so that nothing from one account can show in another.

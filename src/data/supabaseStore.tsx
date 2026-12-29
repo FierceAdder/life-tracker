@@ -8,8 +8,6 @@ import { DEFAULT_PROFILE, type Data, type Profile, type Store } from './types'
 type Change = (data: Data) => Data
 
 const CACHE = 'life-tracker:data:'
-// Everything personal this browser keeps. Removed at sign-out, so the next person never sees it.
-const PERSONAL = [CACHE, 'gym-unsaved:']
 const TIMEOUT = 15_000
 const NOT_SAVED = 'You are offline, so nothing was saved.'
 
@@ -50,7 +48,7 @@ queries.getQueryCache().subscribe(event => {
 supabase?.auth.onAuthStateChange(event => {
   if (event !== 'SIGNED_OUT') return
   queries.clear()
-  for (const key of Object.keys(localStorage)) if (PERSONAL.some(p => key.startsWith(p))) localStorage.removeItem(key)
+  for (const key of Object.keys(localStorage)) if (key.startsWith(CACHE)) localStorage.removeItem(key)
 })
 
 async function load(db: SupabaseClient, userId: string): Promise<Data> {

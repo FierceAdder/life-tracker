@@ -29,7 +29,7 @@ The rules behind the gym module: starting a workout, what you lifted last time, 
 
 ## Saving with a poor signal
 
-A workout that has not been confirmed saved is also written to the browser's storage (`gym-unsaved:<workout id>`). The workout screen, the Gym page and the Gym card on the dashboard say "Not saved yet". It is sent again on the next change, with Retry, when the connection returns and when the Gym page or card is opened. It survives closing the tab. Only one save runs at a time, so an older version cannot overwrite a newer one.
+A workout that has not been confirmed saved is also written to the browser's storage (`gym-unsaved:<user id>:<workout id>`). The workout screen, the Gym page and the Gym card on the dashboard say "Not saved yet". It is sent again on the next change, with Retry, when the connection returns and when the Gym page or card is opened. It survives closing the tab. Only one save runs at a time, so an older version cannot overwrite a newer one.
 
 A copy that has failed to save, or was left by an earlier visit, is first compared with what the server has now:
 
@@ -43,10 +43,10 @@ A copy that has failed to save, or was left by an earlier visit, is first compar
 
 - Sets are compared by exercise, weight and reps, counting equal ones. A set whose numbers were corrected offline therefore counts as missing.
 - Add these sets fills unticked places of the same exercise first, then adds the rest.
-- Parked sets are kept in the browser (`gym-unsaved:held:<workout id>`) until you choose.
+- Parked sets are kept in the browser (`gym-unsaved:<user id>:held:<workout id>`) until you choose.
 - A finished workout is never reopened by a resend.
 - A device that has had no failed save does not compare first: as everywhere else, the last save wins.
-- **Signing out deletes unsaved and parked sets** on that device.
+- **Signing out deletes unsaved and parked sets** on that device, after a warning. A sign-in that expires by itself keeps them, and only the same person sees them again.
 - `/demo` keeps its copies apart (`gym-demo:`) so it never touches real ones.
 
 ## Files

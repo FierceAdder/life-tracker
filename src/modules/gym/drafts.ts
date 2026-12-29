@@ -1,12 +1,19 @@
 // A workout not yet confirmed saved is kept on this device, so a lost signal or a closed tab loses no set.
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useStore } from '../../data/StoreContext'
-import { supabase } from '../../data/supabaseClient'
+import { storedUser, supabase } from '../../data/supabaseClient'
 import type { SetEntry, Store, Workout } from '../../data/types'
 
-// The sign-out clearing in supabaseStore.tsx goes by 'gym-unsaved:'. The demo shares this browser's storage,
-// so it gets its own: it must never take a real unsaved workout into its sample data.
-const PREFIX = /^\/demo(\/|$)/.test(location.pathname) ? 'gym-demo:' : 'gym-unsaved:'
+// Kept per person, so an expired sign-in loses no set and nobody else sees them. The demo shares this browser's
+// storage, so it gets its own: it must never take a real unsaved workout into its sample data.
+const DEMO = /^\/demo(\/|$)/.test(location.pathname)
+const mine = (userId: string) => `gym-unsaved:${userId}:`
+const prefix = () => (DEMO ? 'gym-demo:' : mine(storedUser()?.id ?? ''))
+
+const unsavedKeys = (userId: string) => Object.keys(localStorage).filter(k => k.startsWith(mine(userId)))
+export const hasUnsaved = (userId: string) => unsavedKeys(userId).length > 0
+/** For signing out on purpose. An expired sign-in keeps them. */
+export const clearUnsaved = (userId: string) => unsavedKeys(userId).forEach(k => localStorage.removeItem(k))
 const HELD = 'held:'
 
 // `base` is the server's version this copy was made from (null: never on the server), `sent` the last one sent.
@@ -25,31 +32,37 @@ const emit = () => { version++; listeners.forEach(f => f()) }
 const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f) } }
 
 function read<T>(key: string): T | undefined {
-  if (blocked.has(key)) return blocked.get(key) as T
+  const full = prefix() + key
+  if (blocked.has(full)) return blocked.get(full) as T
   try {
-    return JSON.parse(localStorage.getItem(PREFIX + key) ?? 'null') ?? undefined
+    return JSON.parse(localStorage.getItem(full) ?? 'null') ?? undefined
   } catch {
     return undefined
   }
 }
 
 function write(key: string, value: unknown) {
+  const full = prefix() + key
   try {
-    localStorage.setItem(PREFIX + key, JSON.stringify(value))
-    blocked.delete(key)
+    localStorage.setItem(full, JSON.stringify(value))
+    blocked.delete(full)
   } catch {
-    blocked.set(key, value)
+    blocked.set(full, value)
   }
   emit()
 }
 
 function drop(key: string) {
-  blocked.delete(key)
-  localStorage.removeItem(PREFIX + key)
+  const full = prefix() + key
+  blocked.delete(full)
+  localStorage.removeItem(full)
   emit()
 }
 
-const keys = () => [...new Set([...blocked.keys(), ...Object.keys(localStorage).filter(k => k.startsWith(PREFIX)).map(k => k.slice(PREFIX.length))])]
+const keys = () => {
+  const start = prefix()
+  return [...new Set([...blocked.keys(), ...Object.keys(localStorage)])].filter(k => k.startsWith(start)).map(k => k.slice(start.length))
+}
 const draftIds = () => keys().filter(k => !k.startsWith(HELD))
 
 const plain = ({ base: _, sent: __, ...w }: Draft): Workout => w
