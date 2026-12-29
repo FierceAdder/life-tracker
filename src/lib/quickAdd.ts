@@ -15,7 +15,6 @@ const DANGLING = '(?<![\\p{L}\\p{N}-])(?:on|at|by|due|from)(?![\\p{L}\\p{N}-])'
 const DANGLING_BEFORE = new RegExp(`(?:${DANGLING}[\\s,:]*)+$`, 'iu')
 const DANGLING_ONLY = new RegExp(`^(?:[\\s,.!]*${DANGLING})+[\\s,.!]*$`, 'iu')
 
-const pad = (n: number) => String(n).padStart(2, '0')
 const minutes = (d: Date) => d.getHours() * 60 + d.getMinutes()
 
 function readWhen(text: string, now: Date) {

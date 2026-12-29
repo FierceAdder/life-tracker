@@ -1,7 +1,6 @@
 import { toDateStr } from './dates'
 import { newId, type DateStr, type Routine, type SetEntry, type Workout } from '../data/types'
 
-
 // Unfinished workouts are never history.
 const finished = (workouts: Workout[]) => workouts.filter(w => w.endedAt !== null)
 
