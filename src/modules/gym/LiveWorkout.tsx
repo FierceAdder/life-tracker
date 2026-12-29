@@ -1,104 +1,13 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useStore } from '../../data/StoreContext'
-import type { SetEntry, Store, Workout } from '../../data/types'
+import type { SetEntry, Workout } from '../../data/types'
 import { isNewBest, lastSets, startWorkout } from '../../lib/gym'
 import { Button, Panel, useToast } from '../../ui'
+import { quietly, readDraft, readHeld, useWorkouts } from './drafts'
 import ExercisePicker, { formatSet, useExercises } from './ExercisePicker'
+import HeldSets from './Unsaved'
 import './gym.css'
-
-// A workout not yet confirmed saved is kept on this device, so a lost signal or a closed tab loses no set.
-const PREFIX = 'gym-unsaved:'
-const blocked = new Map<string, Workout>() // used only when the browser refuses to store
-const running = new Map<string, Promise<void>>()
-const listeners = new Set<() => void>()
-let version = 0
-
-const emit = () => { version++; listeners.forEach(f => f()) }
-const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f) } }
-
-function readDraft(id: string): Workout | undefined {
-  const kept = blocked.get(id)
-  if (kept) return kept
-  try {
-    return JSON.parse(localStorage.getItem(PREFIX + id) ?? 'null') ?? undefined
-  } catch {
-    return undefined
-  }
-}
-
-function writeDraft(w: Workout) {
-  try {
-    localStorage.setItem(PREFIX + w.id, JSON.stringify(w))
-    blocked.delete(w.id)
-  } catch {
-    blocked.set(w.id, w)
-  }
-  emit()
-}
-
-function dropDraft(id: string) {
-  blocked.delete(id)
-  localStorage.removeItem(PREFIX + id)
-  emit()
-}
-
-const draftIds = () => [...new Set([...blocked.keys(), ...Object.keys(localStorage).filter(k => k.startsWith(PREFIX)).map(k => k.slice(PREFIX.length))])]
-
-// One save at a time per workout, always of the newest version, so an older one can never land last.
-function flush(save: Store['save'], id: string): Promise<void> {
-  const current = running.get(id)
-  if (current) return current
-  const job = (async () => {
-    for (let w = readDraft(id); w; w = readDraft(id)) {
-      await save('workouts', w)
-      if (JSON.stringify(readDraft(id)) === JSON.stringify(w)) return dropDraft(id)
-    }
-  })().finally(() => { running.delete(id); emit() })
-  running.set(id, job)
-  emit()
-  return job
-}
-
-/** Saved workouts with this device's unsaved changes on top. */
-export function useWorkouts() {
-  const store = useStore()
-  const { workouts } = store.data
-  const seen = useSyncExternalStore(subscribe, () => version)
-  const merged = useMemo(() => {
-    const byId = new Map(workouts.map(w => [w.id, w]))
-    const unsaved: string[] = []
-    const stale: string[] = []
-    for (const id of draftIds()) {
-      const draft = readDraft(id)
-      if (!draft) continue
-      // A workout finished elsewhere is not reopened by an old copy here.
-      if (byId.get(id)?.endedAt != null && draft.endedAt === null && !running.has(id)) stale.push(id)
-      else {
-        byId.set(id, draft)
-        if (!running.has(id)) unsaved.push(id)
-      }
-    }
-    return { all: [...byId.values()], unsaved, stale }
-  }, [workouts, seen])
-  useEffect(() => { merged.stale.forEach(dropDraft) }, [merged])
-
-  return {
-    ...merged,
-    saving: (id: string) => running.has(id),
-    /** Keeps the change at once; rejects if it could not be saved yet. */
-    save: (w: Workout) => { writeDraft(w); return flush(store.save, w.id) },
-    retry: (id: string) => flush(store.save, id),
-    revert: writeDraft,
-    async remove(id: string) {
-      await running.get(id)?.catch(() => {})
-      if (store.data.workouts.some(w => w.id === id)) await store.remove('workouts', id)
-      dropDraft(id)
-    },
-  }
-}
-
-export const quietly = (p: Promise<void>) => { p.catch(() => {}) } // the screen shows "Not saved yet"
 
 /** null when the text is not a number this field takes. */
 function parse(text: string, decimals: number): number | null {
@@ -178,7 +87,9 @@ export default function LiveWorkout({ id, editing = false }: { id: string; editi
   const workouts = useWorkouts()
   const { name, failed: listFailed } = useExercises()
   const unit = data.profile.weightUnit
-  const workout = workouts.all.find(w => w.id === id)
+  // Kept while Finish saves: the saved copy has fewer sets, and the rows would shift under the person.
+  const [finishing, setFinishing] = useState<Workout | null>(null)
+  const workout = finishing ?? workouts.all.find(w => w.id === id)
   const [picking, setPicking] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -187,8 +98,8 @@ export default function LiveWorkout({ id, editing = false }: { id: string; editi
   const home = () => navigate('/m/gym', { replace: true })
 
   useEffect(() => {
-    // Also covers an address typed by hand, or a workout deleted on another device.
-    if (!workout && !busy && status !== 'loading') home()
+    // Also covers an address typed by hand, or a workout deleted or finished on another device.
+    if ((!workout || (!editing && workout.endedAt !== null)) && !busy && status !== 'loading') home()
   })
   if (!workout) return null
 
@@ -276,14 +187,16 @@ export default function LiveWorkout({ id, editing = false }: { id: string; editi
     } else {
       if (left && !window.confirm(`${left} ${left === 1 ? 'set is' : 'sets are'} not ticked and will be left out. Finish?`)) return
       setBusy(true)
+      setFinishing(before)
       try {
         await workouts.save({ ...before, endedAt: before.endedAt ?? Date.now(), sets: done })
       } catch {
         workouts.revert(before)
+        setFinishing(null)
         setBusy(false)
         return setError('Could not finish. Your sets are kept here. Try again.')
       }
-      toast(editing ? 'Workout updated' : 'Workout saved')
+      toast(readHeld(id) ? 'Some sets are waiting for you on the gym page' : editing ? 'Workout updated' : 'Workout saved')
     }
     rest(null)
     home()
@@ -306,42 +219,46 @@ export default function LiveWorkout({ id, editing = false }: { id: string; editi
           </>
         ) : workouts.saving(id) && <span className="gym-dim">Saving…</span>}
       </div>
+      {workouts.held.filter(h => h.w.id === id).map(h => <HeldSets key={id} held={h} workouts={workouts} name={name} />)}
       {error && <p className="gym-error" role="alert">{error}</p>}
       {listFailed && <p className="gym-error" role="alert">Could not load the exercise list. Reload the page to try again.</p>}
 
-      {groups.map(({ exerciseId, rows }) => {
-        const title = name(exerciseId)
-        const last = lastSets(earlier, exerciseId)
-        return (
-          <Panel key={exerciseId} title={title}>
-            <p className="gym-dim">{last.length ? `Last time: ${last.map(s => formatSet(s, unit)).join(', ')}` : 'First time'}</p>
-            <div className="gym-set gym-cols" aria-hidden="true"><span>Set</span><span>{unit}</span><span>Reps</span><span>Done</span></div>
-            <ol className="gym-list">
-              {rows.map(({ set, index }, n) => {
-                const label = `${title} set ${n + 1}`
-                // Earlier ticked sets of this workout count as history, so equal sets do not both claim it.
-                const best = !editing && isNewBest(set, [...earlier, { ...workout, endedAt: 0, sets: workout.sets.slice(0, index) }])
-                return (
-                  <li key={n} className={`gym-set ${set.done ? 'is-done' : ''}`}>
-                    <span className="gym-n">{n + 1}</span>
-                    <NumberInput label={`${label} weight`} value={set.weight} decimals={2} placeholder="Bodyweight" onChange={weight => setAt(index, { weight })} />
-                    <NumberInput label={`${label} reps`} value={set.reps} decimals={0} placeholder="0" onChange={reps => setAt(index, { reps })} />
-                    <input type="checkbox" className="gym-tick" aria-label={`${label} done`} checked={set.done}
-                      onChange={e => toggle(index, e.currentTarget.parentElement!)} />
-                    {best && <span className="gym-best">New best</span>}
-                  </li>
-                )
-              })}
-            </ol>
-            <div className="gym-actions">
-              <Button aria-label={`Remove set from ${title}`} onClick={() => removeSet(exerciseId)}>Remove set</Button>
-              <Button aria-label={`Add set to ${title}`} onClick={() => addSet(exerciseId)}>Add set</Button>
-            </div>
-          </Panel>
-        )
-      })}
+      <fieldset className="gym-frozen" disabled={busy}>
+        {groups.map(({ exerciseId, rows }) => {
+          const title = name(exerciseId)
+          const last = lastSets(earlier, exerciseId)
+          return (
+            <Panel key={exerciseId} title={title}>
+              <p className="gym-dim">{last.length ? `Last time: ${last.map(s => formatSet(s, unit)).join(', ')}` : 'First time'}</p>
+              <div className="gym-set gym-cols" aria-hidden="true"><span>Set</span><span>{unit}</span><span>Reps</span><span>Done</span></div>
+              <ol className="gym-list">
+                {rows.map(({ set, index }, n) => {
+                  const label = `${title} set ${n + 1}`
+                  // Earlier ticked sets of this workout count as history, so equal sets do not both claim it.
+                  const best = !editing && isNewBest(set, [...earlier, { ...workout, endedAt: 0, sets: workout.sets.slice(0, index) }])
+                  return (
+                    <li key={n} className={`gym-set ${set.done ? 'is-done' : ''}`}>
+                      <span className="gym-n">{n + 1}</span>
+                      <NumberInput label={`${label} weight`} value={set.weight} decimals={2} placeholder="Bodyweight" onChange={weight => setAt(index, { weight })} />
+                      <NumberInput label={`${label} reps`} value={set.reps} decimals={0} placeholder="0" onChange={reps => setAt(index, { reps })} />
+                      <input type="checkbox" className="gym-tick" aria-label={`${label} done`} checked={set.done}
+                        onChange={e => toggle(index, e.currentTarget.parentElement!)} />
+                      {best && <span className="gym-best">New best</span>}
+                    </li>
+                  )
+                })}
+              </ol>
+              <div className="gym-actions">
+                <Button aria-label={`Remove set from ${title}`} onClick={() => removeSet(exerciseId)}>Remove set</Button>
+                <Button aria-label={`Add set to ${title}`} onClick={() => addSet(exerciseId)}>Add set</Button>
+              </div>
+            </Panel>
+          )
+        })}
 
-      <Button onClick={() => setPicking(true)}>Add exercise</Button>
+      </fieldset>
+
+      <Button onClick={() => setPicking(true)} disabled={busy}>Add exercise</Button>
       <Button variant="danger" onClick={discard} disabled={busy}>{editing ? 'Delete workout' : 'Discard workout'}</Button>
       {!editing && <RestTimer from={restFrom} onSkip={() => rest(null)} />}
       {picking && <ExercisePicker workouts={workouts.all} onPick={addExercise} onClose={() => setPicking(false)} />}

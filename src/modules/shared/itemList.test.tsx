@@ -203,3 +203,38 @@ describe('empty pages', () => {
     expect(screen.getByRole('dialog', { name: add })).toBeInTheDocument()
   })
 })
+
+describe('rows that leave, and pages left open', () => {
+  it('keeps keyboard focus in the list when a ticked or finished row moves away', async () => {
+    const user = show(EventsPage, [task('Buy charger')])
+    await user.click(screen.getByRole('checkbox', { name: 'Buy charger' }))
+    expect(document.activeElement).toHaveClass('life-box')
+  })
+
+  it('keeps focus in the list after Mark done', async () => {
+    const user = show(GoalsPage, [goal('Practice', 5, 5)])
+    await user.click(screen.getByRole('button', { name: 'Mark Practice done' }))
+    expect(document.activeElement).toHaveClass('life-box')
+  })
+
+  it('undoes only the tick, keeping changes made since', async () => {
+    const user = show(EventsPage, [task('Buy charger')])
+    await user.click(screen.getByRole('checkbox', { name: 'Buy charger' }))
+    await act(() => store.save('items', { ...store.data.items[0], note: 'USB-C' }))
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(store.data.items[0]).toMatchObject({ done: false, note: 'USB-C' })
+  })
+
+  it.each([
+    ['events', EventsPage, event('Fest', { date: '2026-12-31' }), /Tomorrow/, /Today|On now/],
+    ['contests', ContestsPage, contest('Round', { date: '2026-12-31' }), /^Tomorrow$/, /^Today$/],
+    ['goals', GoalsPage, goal('Practice', 1, 5, { date: '2026-12-31' }), /Due tomorrow/, /Due today/],
+  ])('moves the %s page to the new day at midnight', (_, Page, item, before, after) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    vi.setSystemTime(new Date(`${TODAY}T23:59:00`))
+    show(Page as ComponentType, [item as Item])
+    expect(screen.getAllByText(before as RegExp).length).toBeGreaterThan(0)
+    act(() => { vi.advanceTimersByTime(120_000) })
+    expect(screen.getAllByText(after as RegExp).length).toBeGreaterThan(0)
+  })
+})

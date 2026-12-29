@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useMemo } from 'react'
 import { MemoryRouter } from 'react-router'
@@ -7,6 +7,7 @@ import { sampleData } from '../../data/sample'
 import { StoreProvider } from '../../data/StoreContext'
 import type { Data, Store } from '../../data/types'
 import { ToastProvider } from '../../ui'
+import GymCard from './Card'
 import GymPage from './Page'
 
 const TODAY = '2026-12-30' // a Wednesday
@@ -24,15 +25,22 @@ afterEach(() => {
 })
 
 let store: Store
+let other: Store // another device: writes even while this one is offline
 let offline = false
+let writes = 0
 
 function App({ data, path }: { data: Data; path: string }) {
   const memory = useMemoryStore(data)
   const flaky = useMemo<Store>(() => ({
     ...memory,
-    save: (c, row) => (offline ? Promise.reject(new Error('offline')) : memory.save(c, row)),
+    save: async (c, row) => {
+      if (offline) throw new Error('offline')
+      writes++
+      return memory.save(c, row)
+    },
   }), [memory])
   store = flaky
+  other = memory
   return (
     <StoreProvider store={flaky}>
       <ToastProvider>
@@ -90,8 +98,10 @@ describe('workout', () => {
     expect(tick(1)).toBeChecked()
     unmount()
     const { user: again } = show(store.data)
+    offline = true // before the resend on load gets to it
     await again.click(await screen.findByRole('button', { name: 'Continue' }))
     expect(await screen.findByRole('checkbox', { name: `${SQUAT} set 1 done` })).toBeChecked()
+    offline = false
     await again.click(button('Retry'))
     expect(open().sets[0].done).toBe(true)
     expect(screen.queryByText('Not saved yet')).not.toBeInTheDocument()
@@ -298,5 +308,119 @@ describe('gym page', () => {
     await user.click(await screen.findByRole('button', { name: new RegExp(`^${SQUAT}`) }))
     expect(screen.getByRole('img', { name: /From 60 kg x 8 .* to 62\.5 kg x 8/ })).toBeInTheDocument()
     expect(panel('Every session').getAllByRole('listitem')).toHaveLength(2)
+  })
+})
+
+describe('unsaved sets and another device', () => {
+  const online = () => act(async () => { offline = false; window.dispatchEvent(new Event('online')) })
+  const byId = (id: string) => store.data.workouts.find(w => w.id === id)
+
+  // Set 1 saved, sets 2 and 3 ticked with no signal.
+  async function loseSignal() {
+    const view = await start()
+    const workout = open()
+    await view.user.click(tick(1))
+    offline = true
+    await view.user.click(tick(2))
+    await view.user.click(tick(3))
+    return { ...view, id: workout.id }
+  }
+
+  it('keeps the sets when the workout was finished elsewhere, and adds them on request', async () => {
+    const { user, id } = await loseSignal()
+    const theirs = byId(id)!
+    await act(() => other.save('workouts', { ...theirs, endedAt: Date.now(), sets: theirs.sets.filter(s => s.done) }))
+    await online()
+    expect(byId(id)!.sets).toHaveLength(1)
+    await user.click(await screen.findByRole('button', { name: 'Add these sets' }))
+    await waitFor(() => expect(byId(id)!.sets.filter(s => s.done)).toHaveLength(3))
+    expect(byId(id)!.sets).toHaveLength(3)
+    expect(byId(id)!.endedAt).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add these sets' })).not.toBeInTheDocument()
+  })
+
+  it('discards them only after asking', async () => {
+    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+    const { user, id } = await loseSignal()
+    await act(() => other.save('workouts', { ...byId(id)!, endedAt: Date.now() }))
+    await online()
+    await user.click(await screen.findByRole('button', { name: 'Discard' }))
+    expect(button('Discard')).toBeInTheDocument()
+    await user.click(button('Discard'))
+    expect(ask).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('button', { name: 'Discard' })).not.toBeInTheDocument()
+  })
+
+  it('does not write back a workout deleted elsewhere without asking', async () => {
+    const { user, id } = await loseSignal()
+    await act(() => other.remove('workouts', id))
+    await online()
+    expect(byId(id)).toBeUndefined()
+    expect(await screen.findByText(/deleted on another device/)).toBeInTheDocument()
+    expect(byId(id)).toBeUndefined()
+    await user.click(button('Save it again'))
+    await waitFor(() => expect(byId(id)?.sets.filter(s => s.done)).toHaveLength(3))
+  })
+
+  it('sends a workout that was never saved, by itself', async () => {
+    const { user } = show()
+    offline = true
+    await user.click(button('Start Full body'))
+    await screen.findByRole('region', { name: SQUAT })
+    await user.click(tick(1))
+    expect(store.data.workouts).toHaveLength(2)
+    await online()
+    await waitFor(() => expect(store.data.workouts).toHaveLength(3))
+    expect(open().sets[0].done).toBe(true)
+    expect(screen.queryByText('Not saved yet')).not.toBeInTheDocument()
+  })
+
+  it('sends once when two resends happen together', async () => {
+    const { id } = await loseSignal()
+    writes = 0
+    await act(async () => {
+      offline = false
+      window.dispatchEvent(new Event('online'))
+      window.dispatchEvent(new Event('online'))
+      fireEvent.click(button('Retry'))
+    })
+    await waitFor(() => expect(byId(id)!.sets.filter(s => s.done)).toHaveLength(3))
+    expect(writes).toBe(1)
+    expect(store.data.workouts).toHaveLength(3)
+  })
+
+  it('keeps the rows as they were while Finish is saving', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const { user } = await start()
+    await user.click(tick(2))
+    const reps = input(`${SQUAT} set 1 reps`)
+    await user.clear(reps)
+    await user.type(reps, '5')
+    const save = store.save
+    store.save = () => new Promise<void>(() => {}) // never answers
+    await user.click(button('Finish'))
+    expect(input(`${SQUAT} set 3 weight`)).toBeDisabled()
+    expect(input(`${SQUAT} set 1 reps`).value).toBe('5')
+    expect(tick(1)).not.toBeChecked()
+    expect(tick(2)).toBeChecked()
+    store.save = save
+  })
+
+  it('shows unsaved sets on the gym card', async () => {
+    const { id, unmount } = await loseSignal()
+    unmount()
+    render(<StoreProvider store={store}><MemoryRouter><GymCard /></MemoryRouter></StoreProvider>)
+    expect(await screen.findByText('Not saved yet')).toBeInTheDocument()
+    expect(screen.getByText('3 ticked sets on this device')).toBeInTheDocument()
+    expect(byId(id)!.sets.filter(s => s.done)).toHaveLength(1)
+  })
+
+  it('moves to the new week at midnight on a page left open', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+    vi.setSystemTime(new Date('2027-01-03T23:59:00')) // a Sunday
+    show()
+    expect(screen.getByText('Trained 1 day this week')).toBeInTheDocument()
+    act(() => { vi.advanceTimersByTime(120_000) })
+    expect(screen.getByText('Trained 0 days this week')).toBeInTheDocument()
   })
 })

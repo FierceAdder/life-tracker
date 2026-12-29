@@ -4,10 +4,11 @@ Everything a signed-in person saves is kept in a Supabase database and shown on 
 
 ## How it is stored
 
-One table, `records`: `user_id`, `id`, `kind`, `data`, `updated_at`.
+One table, `records`: `user_id`, `id`, `kind`, `data`, `updated_at`, `created_at`.
 
 - `data` is the object from `src/data/types.ts`, unchanged. `id` is that object's id, or `profile` for the profile.
 - `kind` is `profile`, `items`, `areas`, `logs`, `routines` or `workouts`. Anything else is refused, and so is a row over 100 KB.
+- `created_at` is filled in by the database when the row is first saved. The app never sends it, so saving again does not change it.
 - A new account has no profile row and gets `DEFAULT_PROFILE`. A stored profile is laid over the defaults, so fields added later are filled in.
 
 **Known limit:** it is one table, loaded whole for each person. Dated items need their own table once the server has to search by date (for notifications).
@@ -29,7 +30,7 @@ One table, `records`: `user_id`, `id`, `kind`, `data`, `updated_at`.
 - Other devices reload within seconds. They also reload when the window gets focus or the connection returns. The database sends an empty "something changed" message on a private channel per person. The realtime publication is not used, because it would send other people's ids on every delete.
 - Offline: the last loaded data stays, `status` is `offline`, and saves reject straight away. Nothing is queued to send later.
 - A load that fails is never shown as an empty account: `status` is `loading` or `offline`, and saves reject until data has loaded.
-- Loaded rows come in id order, which is random. A screen that needs an order must sort.
+- Loaded rows come in the order they were made (`created_at`, then `id`). Ids are random. Rows from before `created_at` existed use their last change.
 
 ## Using the store in the app
 
@@ -57,6 +58,7 @@ Google sign-in needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, wi
 |---|---|
 | `supabase/migrations/0001_records.sql` | Table, privacy rules, delete and change-message functions |
 | `supabase/migrations/0002_google_connections.sql` | Google Calendar tokens, server only (see [Google Calendar](google-calendar.md)) |
+| `supabase/migrations/0003_record_created_at.sql` | The `created_at` column |
 | `supabase/config.toml` | Local services and sign-in settings |
 | `src/data/supabaseStore.tsx` | The synced store |
 | `src/data/supabaseClient.ts` | The client, or `null` |

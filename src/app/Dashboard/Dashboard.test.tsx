@@ -217,3 +217,52 @@ it('on a narrow screen reorders with buttons and keeps focus', async () => {
   expect(phone.map(c => c.i).slice(0, 2)).toEqual(['contests', 'college'])
   expect(phone.find(c => c.i === 'gym')!.size).toBe('small')
 })
+
+it('changes only the layout for this screen width, keeping what another device saved for the other', async () => {
+  wide(false)
+  show()
+  const laptop = [{ i: 'gym', x: 3, y: 0, w: 4, h: 4 }]
+  press('Edit layout')
+  await act(() => store.saveProfile({ layout: { laptop, phone: [] } }))
+  press('Make Gym small')
+  press('Done')
+  await flush()
+  expect(store.data.profile.layout!.laptop).toEqual(laptop)
+  press('Edit layout'); press('Reset'); press('Done')
+  await flush()
+  expect(store.data.profile.layout!.laptop).toEqual(laptop)
+  expect(store.data.profile.layout!.phone.find(c => c.i === 'gym')!.size).toBe('large')
+})
+
+it('keeps focus off the page body in the same press, and leaves it alone when the save lands', async () => {
+  let land = () => {}
+  const d = data()
+  show(d)
+  const save = store.save
+  store.save = (c, row) => new Promise<void>(done => { land = () => void save(c, row).then(done) })
+  const box = region('Needs attention')
+  fireEvent.click(box.getByRole('checkbox', { name: 'OS scheduling assignment' }))
+  expect(document.activeElement).toHaveClass('dash-attention')
+  const elsewhere = screen.getByRole('button', { name: 'Edit layout' })
+  elsewhere.focus()
+  await act(async () => land())
+  expect(elsewhere).toHaveFocus()
+})
+
+it('undoes only the tick, keeping later changes, and leaves a deleted item deleted', async () => {
+  show()
+  const tickIt = () => fireEvent.click(region('Needs attention').getByRole('checkbox', { name: 'OS scheduling assignment' }))
+  const find = () => store.data.items.find(i => i.title.startsWith('OS scheduling'))
+  tickIt()
+  await flush()
+  await act(() => store.save('items', { ...find()!, note: 'added since' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  await flush()
+  expect(find()).toMatchObject({ done: false, note: 'added since' })
+  tickIt()
+  await flush()
+  await act(() => store.remove('items', find()!.id))
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  await flush()
+  expect(find()).toBeUndefined()
+})

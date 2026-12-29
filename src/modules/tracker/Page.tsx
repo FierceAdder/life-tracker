@@ -9,6 +9,7 @@ import { isUrgent } from '../../lib/attention'
 import { Button, Panel, Row, Sheet, useToast } from '../../ui'
 import ItemEditor from '../college/ItemEditor'
 import { bySoonest } from '../college/parts'
+import { holdFocus } from '../shared/ItemList'
 import NameForm from './NameForm'
 import './tracker.css'
 
@@ -69,6 +70,8 @@ function Tracker({ area }: { area: Area }) {
       await store.remove('areas', area.id)
       navigate('/')
     } catch {
+      // The sheet is gone if the tracker vanished and came back, so say it in a toast too.
+      toast('Could not delete. Check your connection and try again.')
       setFailed('Could not delete. Check your connection and try again.')
     }
   }
@@ -96,7 +99,7 @@ function Tracker({ area }: { area: Area }) {
               meta={meta.length > 0 && <span className="tracker-meta">{meta.map(m => <span key={String(m)}>{m}</span>)}</span>}
               urgent={isUrgent(item, now)}
               done={item.done}
-              onToggle={() => save({ ...item, done: !item.done })}
+              onToggle={() => { holdFocus(); void save({ ...item, done: !item.done }) }}
               onOpen={() => setEditing(item)}
             />
             {item.progress && !item.done && (
@@ -111,7 +114,11 @@ function Tracker({ area }: { area: Area }) {
   return (
     <div className="tracker-page">
       <header className="tracker-head">
-        <h1>{area.name}</h1>
+        <div className="life-head">
+          <h1>{area.name}</h1>
+          <Button type="button" variant="solid"
+            onClick={() => setEditing(newItem({ module: 'tracker', kind: 'task', areaId: area.id, title: '' }))}>Add item</Button>
+        </div>
         <div className="tracker-actions">
           <Button type="button" onClick={() => setSheet('rename')}>Rename</Button>
           <Button type="button" onClick={() => setHidden(true)}>Hide</Button>
@@ -119,18 +126,17 @@ function Tracker({ area }: { area: Area }) {
         </div>
       </header>
 
-      <Panel title="Open" action={
-        <Button type="button" aria-label="Add item"
-          onClick={() => setEditing(newItem({ module: 'tracker', kind: 'task', areaId: area.id, title: '' }))}>Add</Button>
-      }>
-        {open.length ? list(open) : <p className="tracker-dim">{finished.length ? 'Nothing open.' : 'Add the first thing to track. A date and progress are optional.'}</p>}
-        {finished.length > 0 && (
-          <details className="tracker-fold">
-            <summary>Finished ({finished.length})</summary>
-            {list(finished)}
-          </details>
-        )}
-      </Panel>
+      <div className="life-box" tabIndex={-1}>
+        <Panel title="Open">
+          {open.length ? list(open) : <p className="tracker-dim">{finished.length ? 'Nothing open.' : 'Add the first thing to track. A date and progress are optional.'}</p>}
+          {finished.length > 0 && (
+            <details className="tracker-fold">
+              <summary>Finished ({finished.length})</summary>
+              {list(finished)}
+            </details>
+          )}
+        </Panel>
+      </div>
 
       <Sheet open={sheet === 'rename'} onClose={() => setSheet(null)} title="Rename tracker">
         <NameForm id={area.id} initial={area.name} action="Save" autoFocus onSave={async name => {

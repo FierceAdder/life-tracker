@@ -1,5 +1,6 @@
 /* Events, Contests, Goals and Side quests. Tokens only; no blur of its own. */
-.life-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-content: start; }
+.life-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-content: start; max-width: var(--column); }
+.life-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); border-radius: var(--r-panel); }
 .life-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
 .life-dim, .life-hint { color: var(--dim); font-size: var(--t-s); }
 .life-empty { color: var(--mist); max-width: 34rem; }
@@ -47,8 +48,7 @@
 .life-bar span { display: block; height: 100%; background: var(--ink); transition: width .3s var(--ease); }
 .life-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2); }
 
-/* side quests: a narrow, airy list */
-.life-narrow { max-width: 40rem; }
+/* side quests: an airy list */
 .life-quests li { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s3); }
 .life-quests li + li { border-top: 1px solid var(--hair); }
 .life-quests .row { flex: 1 1 12rem; min-width: 0; border-top: 0; padding: var(--s2) 0; }

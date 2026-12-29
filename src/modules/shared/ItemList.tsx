@@ -1,5 +1,5 @@
 // What the Events, Contests, Goals and Side quests pages share.
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../../data/StoreContext'
 import type { DateStr, Item } from '../../data/types'
 import { isUrgent } from '../../lib/attention'
@@ -21,7 +21,7 @@ export function ModulePage({ title, add, blank, children }: {
         <h1>{title}</h1>
         <Button type="button" variant="solid" onClick={() => setEditing(blank())}>{add}</Button>
       </header>
-      {children(setEditing)}
+      <div className="life-box" tabIndex={-1}>{children(setEditing)}</div>
       {editing && <ItemEditor item={editing} onClose={() => setEditing(null)} />}
     </div>
   )
@@ -36,13 +36,29 @@ export function Fold({ label, count, children }: { label: string; count: number;
   ) : null
 }
 
+// The pressed control leaves with its row; the keyboard stays on the list, not on the page body.
+export const holdFocus = () => document.activeElement?.closest<HTMLElement>('.life-box')?.focus()
+
+/** Puts `done` back on the item as it is now, so later changes stay and a deleted item stays deleted. */
+export function useUndoDone() {
+  const store = useStore()
+  const latest = useRef(store.data.items)
+  latest.current = store.data.items
+  return (was: Item): Promise<void> => {
+    const now = latest.current.find(i => i.id === was.id)
+    return now ? store.save('items', { ...now, done: was.done }) : Promise.resolve()
+  }
+}
+
 export function useToggleDone() {
   const store = useStore()
   const toast = useToast()
+  const undo = useUndoDone()
   return (item: Item) => {
+    holdFocus()
     store.save('items', { ...item, done: !item.done }).then(
       () => toast(item.done ? 'Marked not done' : 'Marked done', () => {
-        store.save('items', item).catch(() => toast('Could not undo. Check your connection.'))
+        undo(item).catch(() => toast('Could not undo. Check your connection.'))
       }),
       () => toast('Could not save. Check your connection.'),
     )
@@ -133,6 +149,7 @@ export function Agenda({ items, now, onOpen, lead, details }: {
     if (!e.item.repeat || !e.date) return toggleDone(e.item)
     // A repeating task is ticked for one date only.
     const id = `${e.item.id}:${e.date}`
+    holdFocus()
     store.save('logs', { id, itemId: e.item.id, date: e.date, status: 'done' }).then(
       () => toast('Marked done', () => {
         store.remove('logs', id).catch(() => toast('Could not undo. Check your connection.'))

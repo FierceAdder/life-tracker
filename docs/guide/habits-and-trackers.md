@@ -2,7 +2,7 @@
 
 ## Habits (`/m/habits`)
 
-A habit is something you plan to do on some days of the week. Press Add, give it a title and pick the days. It starts the day you make it. Press its title to change or delete it.
+A habit is something you plan to do on some days of the week. Press Add habit, give it a title and pick the days. It starts the day you make it. Press its title to change or delete it.
 
 Each habit shows the last 14 days, oldest first, today marked. On a narrow screen that is two rows of seven.
 
@@ -22,12 +22,13 @@ Each habit shows the last 14 days, oldest first, today marked. On a narrow scree
 
 A tracker is your own list, such as books or applications. Create one in Settings with a name: required, up to 40 characters, and not the same as another tracker's (capitals ignored).
 
+- Add item is at the top of the page.
 - An item needs only a title. A date, time, note and progress are optional. Dated items also show in the calendar.
 - Open items are listed with the soonest date first, then undated ones. Finished ones are folded under "Finished".
 - An item with progress has a +1 button, with Undo. It can go past the target, and reaching the target does not finish the item.
 - **Rename** follows the same name rules.
 - **Hide** removes the tracker from the navigation, dashboard and calendar and keeps its items. Show it again in Settings, or from its page.
-- **Delete tracker** asks first, says how many items go with it, and cannot be undone.
+- **Delete tracker** asks first, says how many items go with it, and cannot be undone. A failed delete says so.
 - An address that matches no tracker says so and links to the dashboard.
 
 ## Files and tests

@@ -20,6 +20,11 @@ Each goal shows its count, a progress bar and +1 (with Undo). Quick presses all 
 
 A plain list with a note and link. It shows no dates, nothing is ever overdue and nothing uses the urgent colour. Done ones are folded away.
 
+## All four pages
+
+- "Add …" is at the top right. When a ticked or finished row moves away, keyboard focus stays on the list. Undo changes only the tick.
+- Pages left open move to the new day at midnight.
+
 ## Files and tests
 
 Each page is `src/modules/<events|contests|goals|quests>/Page.tsx`. What they share (heading and Add, the grouped list, ticking, styles) is in `src/modules/shared/`. The editor is the one from College. Run `npx vitest run src/modules/shared`.

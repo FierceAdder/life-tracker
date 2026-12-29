@@ -26,14 +26,12 @@ export default function QuestsPage() {
   return (
     <ModulePage title="Side quests" add="Add side quest" blank={() => newItem({ module: 'quests', kind: 'quest', title: '' })}>
       {open => (
-        <div className="life-narrow">
-          <Panel>
-            {waiting.length > 0 && list(waiting, open)}
-            {!items.length && <p className="life-empty">Things to try one day, just for fun, go here. They have no deadline.</p>}
-            {items.length > 0 && !waiting.length && <p className="life-dim">Nothing on the list right now.</p>}
-            <Fold label="Done" count={done.length}>{list(done, open)}</Fold>
-          </Panel>
-        </div>
+        <Panel>
+          {waiting.length > 0 && list(waiting, open)}
+          {!items.length && <p className="life-empty">Things to try one day, just for fun, go here. They have no deadline.</p>}
+          {items.length > 0 && !waiting.length && <p className="life-dim">Nothing on the list right now.</p>}
+          <Fold label="Done" count={done.length}>{list(done, open)}</Fold>
+        </Panel>
       )}
     </ModulePage>
   )

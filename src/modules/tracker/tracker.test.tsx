@@ -145,3 +145,25 @@ it.each(['/tracker/nothing', '/tracker/dbms'])('%s says there is no such tracker
   expect(screen.getByRole('heading', { level: 1, name: 'This tracker does not exist' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Back to dashboard' })).toHaveAttribute('href', '/')
 })
+
+it('says when deleting fails, even though the page was swapped out meanwhile', async () => {
+  const user = show()
+  const { remove, save } = store
+  // As the synced store does: the tracker goes at once and comes back when the server refuses.
+  store.remove = async (c, id) => {
+    const area = store.data.areas.find(a => a.id === id)!
+    await remove(c, id)
+    await new Promise(done => setTimeout(done))
+    await save('areas', area)
+    throw new Error('offline')
+  }
+  await user.click(button('Delete tracker'))
+  await user.click(button('Delete Reading list'))
+  expect(await screen.findByText('Could not delete. Check your connection and try again.', { selector: '.toast span' })).toBeInTheDocument()
+})
+
+it('keeps focus in the list when a ticked row moves to Finished', async () => {
+  const user = show()
+  await user.click(screen.getAllByRole('checkbox')[0])
+  expect(document.activeElement).toHaveClass('life-box')
+})

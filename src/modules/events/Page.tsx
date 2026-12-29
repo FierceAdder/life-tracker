@@ -1,3 +1,4 @@
+import { useNow } from '../../app/Dashboard/useNow'
 import { useVisibleItems } from '../../data/selectors'
 import { newItem } from '../../data/types'
 import { toDateStr } from '../../lib/dates'
@@ -21,7 +22,7 @@ function Leaf({ date }: Entry) {
 
 export default function EventsPage() {
   const items = useVisibleItems().filter(i => i.module === 'events')
-  const now = new Date()
+  const now = useNow()
   const today = toDateStr(now)
 
   const details = (e: Entry) => {

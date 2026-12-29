@@ -55,16 +55,20 @@ async function load(db: SupabaseClient, userId: string): Promise<Data> {
   if (!navigator.onLine) throw new Error('offline')
   const data = emptyData()
   // Pages by id, not by offset, so a row deleted mid-load cannot make another one be skipped.
+  const all: { id: string; kind: string; data: any; created_at: string }[] = []
   for (let after = ''; ;) {
-    const { data: rows, error } = await db.from('records').select('id,kind,data').eq('user_id', userId)
+    const { data: rows, error } = await db.from('records').select('id,kind,data,created_at').eq('user_id', userId)
       .gt('id', after).order('id').limit(1000).abortSignal(AbortSignal.timeout(TIMEOUT))
     if (error) throw error
     if (!rows.length) break
-    for (const row of rows) {
-      if (row.kind === 'profile') data.profile = withDefaults(row.data)
-      else (data[row.kind as Exclude<keyof Data, 'profile'>] as unknown[]).push(row.data)
-    }
+    all.push(...rows)
     after = rows[rows.length - 1].id
+  }
+  // In the order they were made. The sort is stable, so equal times stay in id order.
+  all.sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0))
+  for (const row of all) {
+    if (row.kind === 'profile') data.profile = withDefaults(row.data)
+    else (data[row.kind as Exclude<keyof Data, 'profile'>] as unknown[]).push(row.data)
   }
   // Signed in as someone else, the database returns no rows, which must not pass for an empty account.
   const { data: auth } = await db.auth.getSession()

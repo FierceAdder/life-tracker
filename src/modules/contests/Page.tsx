@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { useNow } from '../../app/Dashboard/useNow'
 import { useVisibleItems } from '../../data/selectors'
 import { newItem } from '../../data/types'
 import { toDateStr } from '../../lib/dates'
@@ -7,7 +8,7 @@ import { Agenda, clock, countdown, day, length, ModulePage, type Entry } from '.
 
 export default function ContestsPage() {
   const items = useVisibleItems().filter(i => i.module === 'contests')
-  const now = new Date()
+  const now = useNow()
   const today = toDateStr(now)
 
   // How long until it starts is what matters here, so that leads the row.

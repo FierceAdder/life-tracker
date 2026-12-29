@@ -4,7 +4,7 @@ The rules behind the gym module: starting a workout, what you lifted last time, 
 
 ## Rules
 
-- **Starting a workout.** A workout from a routine takes the routine's name and has its planned number of sets, none marked done. Each set is filled with the weight and reps of the same set last time. If you planned more sets than last time, the last one repeats. With no history they are 0 and 0. Without a routine you get an empty workout named "Workout".
+- **Starting a workout.** A workout from a routine takes the routine's name and has its planned number of sets, none marked done. Each set is filled with the weight and reps of the same set last time. If you planned more sets than last time, the last one repeats. With no history they are 0 and 0. Without a routine you get an empty workout named "Workout". While Finish is saving, the rows stay as they are and cannot be changed.
 - **Last time** is the latest started finished workout that has a done set of that exercise. A workout where you skipped the exercise is passed over.
 - **History** is finished workouts only. A workout still in progress is ignored.
 - **Best set** is the heaviest weight, then the most reps. At 0 kg (bodyweight) that means the most reps. Sets not done, or with 0 reps, never count.
@@ -29,13 +29,32 @@ The rules behind the gym module: starting a workout, what you lifted last time, 
 
 ## Saving with a poor signal
 
-A workout that has not been confirmed saved is also written to the browser's storage (`gym-unsaved:<workout id>`), and the screen says "Not saved yet". It is sent again on the next change or with Retry, and survives closing the tab. Only one save runs at a time, so an older version cannot overwrite a newer one. If the workout was finished on another device, the unfinished copy here is ignored.
+A workout that has not been confirmed saved is also written to the browser's storage (`gym-unsaved:<workout id>`). The workout screen, the Gym page and the Gym card on the dashboard say "Not saved yet". It is sent again on the next change, with Retry, when the connection returns and when the Gym page or card is opened. It survives closing the tab. Only one save runs at a time, so an older version cannot overwrite a newer one.
+
+A copy that has failed to save, or was left by an earlier visit, is first compared with what the server has now:
+
+| The server's workout | What happens |
+|---|---|
+| Never existed | The copy is sent |
+| Unchanged since this device last saw or sent it | The copy is sent |
+| Changed or finished elsewhere, and has every ticked set of the copy | The copy is dropped |
+| Changed or finished elsewhere, and lacks ticked sets | Nothing is sent. The sets are listed with **Add these sets** and **Discard** |
+| Deleted elsewhere | Nothing is sent. **Save it again** or **Discard** (a copy with no ticked sets is just dropped) |
+
+- Sets are compared by exercise, weight and reps, counting equal ones. A set whose numbers were corrected offline therefore counts as missing.
+- Add these sets fills unticked places of the same exercise first, then adds the rest.
+- Parked sets are kept in the browser (`gym-unsaved:held:<workout id>`) until you choose.
+- A finished workout is never reopened by a resend.
+- A device that has had no failed save does not compare first: as everywhere else, the last save wins.
+- **Signing out deletes unsaved and parked sets** on that device.
+- `/demo` keeps its copies apart (`gym-demo:`) so it never touches real ones.
 
 ## Files
 
 - `src/lib/gym.ts`: the rules.
 - `src/modules/gym/Page.tsx`: the Gym page.
-- `src/modules/gym/LiveWorkout.tsx`: the workout screen, rest timer and saving.
+- `src/modules/gym/LiveWorkout.tsx`: the workout screen and rest timer.
+- `src/modules/gym/drafts.ts`: saving, unsaved copies and resending. `Unsaved.tsx`: the notice for parked sets.
 - `src/modules/gym/ExercisePicker.tsx`: the picker and the exercise names.
 - `src/modules/gym/RoutineEditor.tsx`, `ExerciseHistory.tsx`, `gym.css`.
 - `src/modules/gym/exercises.json`: the exercise list (`id`, `name`, `muscles`).

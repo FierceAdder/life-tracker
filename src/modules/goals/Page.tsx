@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { useNow } from '../../app/Dashboard/useNow'
 import { useVisibleItems } from '../../data/selectors'
 import { useStore } from '../../data/StoreContext'
 import { newItem, type Item } from '../../data/types'
@@ -31,10 +32,10 @@ function useAddToGoal(goals: Item[]) {
   }
 }
 
-function Goal({ item, onOpen, onAdd }: { item: Item; onOpen: () => void; onAdd: () => void }) {
-  const toggleDone = useToggleDone()
+type GoalProps = { item: Item; now: Date; onOpen: () => void; onAdd: () => void; onDone: () => void }
+
+function Goal({ item, now, onOpen, onAdd, onDone }: GoalProps) {
   const { progress, date, source } = item
-  const now = new Date()
   const today = toDateStr(now)
   let due = ''
   if (date) {
@@ -67,7 +68,7 @@ function Goal({ item, onOpen, onAdd }: { item: Item; onOpen: () => void; onAdd: 
         <div className="life-actions">
           {progress && <Button type="button" onClick={onAdd} aria-label={`Add 1 to ${item.title}`}>+1</Button>}
           {(reached || !progress) && (
-            <Button type="button" variant={reached ? 'solid' : 'quiet'} onClick={() => toggleDone(item)} aria-label={`Mark ${item.title} done`}>
+            <Button type="button" variant={reached ? 'solid' : 'quiet'} onClick={onDone} aria-label={`Mark ${item.title} done`}>
               Mark done
             </Button>
           )}
@@ -79,7 +80,9 @@ function Goal({ item, onOpen, onAdd }: { item: Item; onOpen: () => void; onAdd: 
 
 export default function GoalsPage() {
   const items = useVisibleItems().filter(i => i.module === 'goals').sort(bySoonest)
+  // Here rather than in Goal, so Undo still sees the goal after its card has gone.
   const toggleDone = useToggleDone()
+  const now = useNow()
   const add = useAddToGoal(items)
   const active = items.filter(i => !i.done)
   const done = items.filter(i => i.done)
@@ -88,7 +91,7 @@ export default function GoalsPage() {
     <ModulePage title="Goals" add="Add goal" blank={() => newItem({ module: 'goals', kind: 'goal', title: '' })}>
       {open => (
         <Panel>
-          {active.length > 0 && <ul className="life-goals">{active.map(i => <Goal key={i.id} item={i} onOpen={() => open(i)} onAdd={() => add(i.id, 1)} />)}</ul>}
+          {active.length > 0 && <ul className="life-goals">{active.map(i => <Goal key={i.id} item={i} now={now} onOpen={() => open(i)} onAdd={() => add(i.id, 1)} onDone={() => toggleDone(i)} />)}</ul>}
           {!items.length && <p className="life-empty">Something you are counting towards goes here, such as problems solved or pages read.</p>}
           {items.length > 0 && !active.length && <p className="life-dim">No goals in progress.</p>}
           <Fold label="Completed" count={done.length}>

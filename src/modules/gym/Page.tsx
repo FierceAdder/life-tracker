@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
+import { useNow } from '../../app/Dashboard/useNow'
 import { useStore } from '../../data/StoreContext'
 import type { Routine, Workout } from '../../data/types'
 import { addDays, formatDay, toDateStr, weekday } from '../../lib/dates'
 import { bestSet, isNewBest, lastSets, startWorkout } from '../../lib/gym'
 import { Button, Panel, Row, useToast } from '../../ui'
+import { quietly, useWorkouts } from './drafts'
 import ExerciseHistory from './ExerciseHistory'
 import { formatSet, recentIds, useExercises } from './ExercisePicker'
-import LiveWorkout, { quietly, useWorkouts } from './LiveWorkout'
+import LiveWorkout from './LiveWorkout'
 import RoutineEditor from './RoutineEditor'
+import HeldSets from './Unsaved'
 import './gym.css'
 
 export default function GymPage() {
@@ -48,7 +51,7 @@ function Home() {
   const [all, setAll] = useState(false)
   const { routines, profile } = store.data
   const unit = profile.weightUnit
-  const today = toDateStr(new Date())
+  const today = toDateStr(useNow())
 
   const current = workouts.all.filter(w => w.endedAt === null).sort((a, b) => b.startedAt - a.startedAt)[0]
   const finished = workouts.all.filter(w => w.endedAt !== null).sort((a, b) => b.startedAt - a.startedAt)
@@ -66,6 +69,7 @@ function Home() {
     <div className="gym-page">
       <h1>Gym</h1>
       {failed && <p className="gym-error" role="alert">Could not load the exercise list. Reload the page to try again.</p>}
+      {workouts.held.map(h => <HeldSets key={h.w.id} held={h} workouts={workouts} name={name} />)}
       {workouts.unsaved.length > 0 && (
         <div className="gym-save" role="status">
           <span><strong>Not saved yet</strong> <span className="gym-dim">Kept on this device.</span></span>
