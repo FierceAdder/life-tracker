@@ -8,6 +8,7 @@ import CalendarPage from '../features/calendar/CalendarPage'
 import SubjectPage from '../modules/college/SubjectPage'
 import { MODULES } from '../modules/registry'
 import TrackerPage from '../modules/tracker/Page'
+import { Scene } from '../ui'
 import Dashboard from './Dashboard/Dashboard'
 import Settings from './Settings'
 import Shell from './Shell'
@@ -45,6 +46,7 @@ export default function App() {
   const store = useMemoryStore(initial)
   return (
     <StoreProvider store={store}>
+      <Scene />
       <AppRoutes />
     </StoreProvider>
   )
