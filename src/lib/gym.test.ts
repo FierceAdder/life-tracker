@@ -1,0 +1,101 @@
+import type { Routine, SetEntry, Workout } from '../data/types'
+import { sampleData } from '../data/sample'
+import exercises from '../modules/gym/exercises.json'
+import { bestSet, isNewBest, lastSets, progress, startWorkout } from './gym'
+
+const set = (weight: number, reps: number, done = true, exerciseId = 'squat'): SetEntry =>
+  ({ exerciseId, weight, reps, done })
+const workout = (id: string, date: string, sets: SetEntry[], finished = true): Workout => {
+  const startedAt = new Date(`${date}T18:00:00`).getTime()
+  return { id, routineId: null, name: 'Workout', date, startedAt, endedAt: finished ? startedAt + 3_600_000 : null, sets }
+}
+const routine: Routine = { id: 'legs', name: 'Leg day', exercises: [{ exerciseId: 'squat', sets: 3 }] }
+const now = new Date('2026-12-30T01:00:00') // still 29 December in UTC
+
+// Newest first on purpose: "most recent" must come from startedAt, not array order.
+const history = [
+  workout('new', '2026-12-20', [set(50, 8), set(52.5, 6), set(60, 5, false)]),
+  workout('old', '2026-12-10', [set(40, 10), set(45, 9)]),
+  workout('open', '2026-12-25', [set(100, 10)], false),
+  workout('skipped', '2026-12-24', [set(70, 3, false)]),
+]
+
+describe('startWorkout', () => {
+  it('pre-fills from the latest finished workout, repeating the last set for extra planned sets', () => {
+    const w = startWorkout(routine, history, now)
+    expect(w.sets).toEqual([set(50, 8, false), set(52.5, 6, false), set(52.5, 6, false)])
+    expect(w).toMatchObject({ routineId: 'legs', name: 'Leg day', date: '2026-12-30', startedAt: now.getTime(), endedAt: null })
+    expect(w.id).toBeTruthy()
+  })
+
+  it('pre-fills 0 and 0 with no history', () => {
+    expect(startWorkout(routine, [], now).sets).toEqual([set(0, 0, false), set(0, 0, false), set(0, 0, false)])
+  })
+
+  it('gives an empty workout without a routine', () => {
+    expect(startWorkout(null, history, now)).toMatchObject({ routineId: null, name: 'Workout', sets: [] })
+  })
+})
+
+describe('lastSets', () => {
+  it('returns the done sets of the latest finished workout with that exercise', () => {
+    expect(lastSets(history, 'squat')).toEqual([set(50, 8), set(52.5, 6)])
+    expect(lastSets(history, 'squat', 'new')).toEqual([set(40, 10), set(45, 9)])
+    expect(lastSets(history, 'deadlift')).toEqual([])
+  })
+})
+
+describe('bestSet and isNewBest', () => {
+  it('prefers heavier weight, then more reps', () => {
+    expect(bestSet([workout('a', '2026-12-01', [set(42.5, 10), set(45, 9), set(45, 8)])], 'squat')).toEqual(set(45, 9))
+  })
+
+  it('compares bodyweight sets by reps', () => {
+    expect(bestSet([workout('a', '2026-12-01', [set(0, 8), set(0, 12), set(0, 10)])], 'squat')).toEqual(set(0, 12))
+  })
+
+  it('never counts sets that are not done, have no reps, or sit in an unfinished workout', () => {
+    expect(bestSet([...history, workout('z', '2026-12-26', [set(200, 0)])], 'squat')).toEqual(set(52.5, 6))
+    expect(bestSet(history, 'deadlift')).toBeNull()
+  })
+
+  it('counts only a strictly better done set as a new best', () => {
+    expect(isNewBest(set(52.5, 7), history)).toBe(true)
+    expect(isNewBest(set(55, 1), history)).toBe(true)
+    expect(isNewBest(set(52.5, 6), history)).toBe(false)
+    expect(isNewBest(set(80, 5, false), history)).toBe(false)
+  })
+
+  it('counts the first done set with reps as a new best', () => {
+    expect(isNewBest(set(0, 1), [])).toBe(true)
+    expect(isNewBest(set(20, 0), [])).toBe(false)
+  })
+})
+
+describe('progress', () => {
+  it('gives the best set per date, oldest first', () => {
+    const twice = workout('evening', '2026-12-10', [set(47.5, 4)])
+    expect(progress([...history, twice], 'squat')).toEqual([
+      { date: '2026-12-10', weight: 47.5, reps: 4 },
+      { date: '2026-12-20', weight: 52.5, reps: 6 },
+    ])
+  })
+})
+
+describe('exercise list', () => {
+  const ids = new Set(exercises.map(e => e.id))
+
+  it('has unique ids, only id, name and muscles, sorted by name', () => {
+    expect(ids.size).toBe(exercises.length)
+    expect(exercises.length).toBeGreaterThan(500)
+    for (const e of exercises) expect(Object.keys(e)).toEqual(['id', 'name', 'muscles'])
+    const names = exercises.map(e => e.name)
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en')))
+  })
+
+  it('has every exercise used by the sample data', () => {
+    const { routines, workouts } = sampleData('2026-12-30')
+    const used = [...routines.flatMap(r => r.exercises), ...workouts.flatMap(w => w.sets)].map(x => x.exerciseId)
+    expect(used.filter(id => !ids.has(id))).toEqual([])
+  })
+})
