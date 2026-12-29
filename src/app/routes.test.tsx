@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { useMemoryStore } from '../data/memoryStore'
 import { sampleData } from '../data/sample'
@@ -17,6 +17,9 @@ function Harness({ path, modules }: { path: string; modules?: ModuleId[] }) {
   )
 }
 
+// The navigation repeats page names, so look only inside the page.
+const page = () => within(screen.getByRole('main'))
+
 it.each([
   ['/', 'Dashboard'],
   ['/calendar', 'CalendarPage'],
@@ -27,10 +30,10 @@ it.each([
   ['/settings', 'Settings'],
 ])('%s shows %s', (path, text) => {
   render(<Harness path={path} />)
-  expect(screen.getByText(text)).toBeInTheDocument()
+  expect(page().getByText(text)).toBeInTheDocument()
 })
 
 it.each(['/m/nothing', '/m/gym', '/subject/dbms'])('%s goes to the dashboard when there is nothing to show', path => {
   render(<Harness path={path} modules={[]} />)
-  expect(screen.getByText('Dashboard')).toBeInTheDocument()
+  expect(page().getByText('Dashboard')).toBeInTheDocument()
 })
