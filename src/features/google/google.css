@@ -1,0 +1,10 @@
+.google-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+.google-dim { color: var(--dim); font-size: var(--t-s); max-width: 65ch; }
+.google-list { list-style: none; margin: 0; padding: 0; }
+.google-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s3); }
+/* a ticked calendar is switched on, not finished */
+.google-list .row.is-done .row-title { text-decoration: none; color: inherit; }
+.google-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.google-list li { padding: var(--s1) 0; }
+.google-list li + li { border-top: 1px solid var(--hair); }
+.google-list li > .row { border-top: 0; }

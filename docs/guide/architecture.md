@@ -32,7 +32,7 @@ Classes, assignments, exams, contests, events, goals, habits and tasks are all o
 
 ## What is shown
 
-Screens that list items use `useVisibleItems()`, not `data.items`. It adds Google Calendar items (`useGoogleItems()`, empty for now) and leaves out items of switched-off modules and hidden areas. Nothing is deleted, so switching a module back on brings everything back.
+Screens that list items use `useVisibleItems()`, not `data.items`. It adds Google Calendar items (`useGoogleItems()`, see [Google Calendar](google-calendar.md)) and leaves out items of switched-off modules and hidden areas. Nothing is deleted, so switching a module back on brings everything back.
 
 ## Routes
 
