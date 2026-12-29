@@ -63,7 +63,7 @@ describe('college page', () => {
 
   it('gives a new user two ways to begin and lists an added subject', async () => {
     const user = show('/m/college', empty())
-    expect(screen.getByText('TimetableUpload')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Upload your timetable' })).toBeInTheDocument()
     await user.click(button('Add a subject'))
     await user.type(screen.getByLabelText('Name'), 'Compilers')
     await user.clear(screen.getByLabelText('Semester'))
