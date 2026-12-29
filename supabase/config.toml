@@ -1,0 +1,48 @@
+# Local Supabase only. Anything not listed keeps the CLI default, including the ports
+# (the Google sign-in client is registered against the API on 54321).
+project_id = "life-tracker"
+
+[api]
+port = 54321
+max_rows = 1000
+
+[db]
+major_version = 17
+
+[realtime]
+enabled = true
+
+[studio]
+enabled = true
+
+[edge_runtime]
+enabled = true
+
+# Not used by the app, turned off to save memory.
+[analytics]
+enabled = false
+
+[storage]
+enabled = false
+
+[local_smtp]
+enabled = false
+
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/**"]
+
+# Local only, so the database tests can make users without Google.
+[auth.email]
+enabled = true
+enable_confirmations = false
+
+# Read from .env in the project folder. Without it the stack still starts and only Google sign-in fails.
+[auth.external.google]
+enabled = true
+client_id = "env(GOOGLE_CLIENT_ID)"
+secret = "env(GOOGLE_CLIENT_SECRET)"
+
+# No seed data.
+[db.seed]
+enabled = false
