@@ -64,3 +64,31 @@ it('is urgent for overdue, today and tomorrow only, and never for quests', () =>
   expect(isUrgent(item('assignment', '2026-12-30', { done: true }), now)).toBe(false)
   expect(isUrgent(item('event', '2026-12-29'), now)).toBe(false)
 })
+
+it('sorts something already running as today, after what is actually due today', () => {
+  const running = [1, 2, 3].map(() => item('event', '2026-12-01', { endDate: '2027-02-28' }))
+  const due = item('assignment', '2026-12-30', { time: 660 })
+  const tomorrow = item('assignment', '2026-12-31')
+  expect(top(...running, tomorrow, due)).toEqual([due, running[0], running[1]])
+})
+
+it('is urgent for an event only when it starts or ends today or tomorrow', () => {
+  const urgent = (date: string, patch: Partial<Item> = {}) => isUrgent(item('event', date, patch), now)
+  expect(urgent('2026-12-01', { endDate: '2027-02-28' })).toBe(false)
+  expect(urgent('2026-12-01', { endDate: '2026-12-31' })).toBe(true)
+  expect(urgent('2026-12-01', { endDate: '2026-12-30' })).toBe(true)
+  expect(urgent('2026-12-31', { endDate: '2027-02-28' })).toBe(true)
+  expect(urgent('2027-01-01', { endDate: '2027-01-02' })).toBe(false)
+})
+
+it('takes the end date as the deadline of a goal, task or assignment', () => {
+  for (const kind of ['goal', 'task', 'assignment'] as const) {
+    const later = item(kind, '2026-12-01', { endDate: '2027-02-28' })
+    expect([included(later), isUrgent(later, now)]).toEqual([false, false])
+    const soon = item(kind, '2026-12-01', { endDate: '2026-12-31' })
+    expect([included(soon), isUrgent(soon, now)]).toEqual([true, true])
+    // the start time belongs to the first day, the end time to the deadline
+    const today = item(kind, '2026-12-01', { endDate: '2026-12-30', time: 540, endTime: 660 })
+    expect(top(item('exam', '2026-12-30', { time: 630 }), today)[1]).toBe(today)
+  }
+})

@@ -60,10 +60,17 @@ describe('subjectAttendance', () => {
     // adds Wednesday the 2nd
     expect(held([cls()], '2026-12-30T12:00', { ...semester, start: null, end: null })).toBe(9)
   })
-  it('uses the start time without an end time, and the end of the day without either', () => {
-    expect(held([cls({ endTime: null })], '2026-12-30T09:00')).toBe(8)
+  it('counts after 60 minutes without an end time, and from the next day without either', () => {
+    expect(held([cls({ endTime: null })], '2026-12-30T09:59')).toBe(7)
+    expect(held([cls({ endTime: null })], '2026-12-30T10:00')).toBe(8)
     expect(held([cls({ time: null, endTime: null })], '2026-12-30T23:59')).toBe(7)
     expect(held([cls({ time: null, endTime: null })], '2026-12-31T00:00')).toBe(8)
+  })
+  it('counts a class running past midnight only once it ends the next day', () => {
+    const late = cls({ time: 1380, endTime: 30 })
+    expect(held([late], '2026-12-30T23:59')).toBe(7)
+    expect(held([late], '2026-12-31T00:29')).toBe(7)
+    expect(held([late], '2026-12-31T00:30')).toBe(8)
   })
   it('uses the local date just after midnight', () => {
     expect(held([cls({ time: 0, endTime: 15 })], '2026-12-28T00:30')).toBe(7)

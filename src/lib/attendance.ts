@@ -1,4 +1,5 @@
-import { toDateStr } from './dates'
+import { daysBetween, minutesOf, toDateStr } from './dates'
+import { endMinute } from './occurrences'
 import type { Area, DateStr, Item, ItemLog, Semester } from '../data/types'
 
 export interface Attendance { attended: number; percent: number | null; canMiss: number; mustAttend: number | null }
@@ -21,7 +22,6 @@ export function attendance(heldDates: number, missed: number, target: number): A
 function heldOn(item: Item, semester: Semester, now: Date): DateStr[] {
   if (!item.date) return []
   const today = toDateStr(now)
-  const finished = now.getHours() * 60 + now.getMinutes() >= (item.endTime ?? item.time ?? 24 * 60)
   const from = semester.start && semester.start > item.date ? semester.start : item.date
   let to = today
   for (const limit of [item.repeat ? item.repeat.until : item.date, semester.end]) {
@@ -31,7 +31,8 @@ function heldOn(item: Item, semester: Semester, now: Date): DateStr[] {
   // Noon, so that a clock change can never skip or repeat a date.
   for (const day = new Date(`${from}T12:00:00`); toDateStr(day) <= to; day.setDate(day.getDate() + 1)) {
     const date = toDateStr(day)
-    if ((!item.repeat || item.repeat.days.includes(day.getDay())) && (date < today || finished)) dates.push(date)
+    if ((!item.repeat || item.repeat.days.includes(day.getDay()))
+      && daysBetween(date, today) * 1440 + minutesOf(now) >= endMinute(item, date)) dates.push(date)
   }
   return dates
 }
