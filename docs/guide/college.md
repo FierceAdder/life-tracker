@@ -1,0 +1,34 @@
+# College
+
+## The College page (`/m/college`)
+
+From top to bottom: what is due (unfinished assignments and coming exams from every subject, soonest first, undated last), the classes of the next 7 days, the subjects of the current semester (other semesters are folded away), then grades and timetable upload. With no subjects yet, it offers a timetable upload or "Add a subject".
+
+## A subject (`/subject/:id`)
+
+Name, semester and credits, next class, assignments (finished ones folded), exams with days left (past ones folded), resource links, weekly classes and attendance.
+
+- A subject can have a short code (up to 12 characters). Lists where space is tight show the code; screen readers still hear the full name.
+- Renaming a subject renames the weekly classes that carry its old name.
+- Cancelling a class affects that date only. Cancelled dates before the next class stay listed so they can be restored.
+- Deleting a subject asks first, names what goes with it, and cannot be undone.
+- Deleting one item offers Undo, which also brings back its logs.
+
+## Editing any item
+
+Every module uses the same editor, for new and existing items:
+
+```tsx
+const [editing, setEditing] = useState<Item | null>(null)
+
+<Button onClick={() => setEditing(newItem({ module: 'events', kind: 'event', title: '' }))}>Add</Button>
+{editing && <ItemEditor item={editing} onClose={() => setEditing(null)} />}
+```
+
+Keep the item in state so its id stays the same: the editor treats an id the store does not have as new. It opens its own sheet, shows the fields that fit the kind and leaves the other fields as they were. `ToastProvider` must be above it.
+
+Rules: a title is required. Classes and habits need a weekday; classes also need a first day. A time needs a date (where the kind has one). End time must be after start unless there is a later end date. Last day and end date cannot be before the first. A link without `http` gets `https://`; anything but http and https is refused (`cleanUrl`). Closing with unsaved changes asks first. Items from Google Calendar open read-only.
+
+## Files and tests
+
+All in `src/modules/college/`: `Page.tsx`, `SubjectPage.tsx`, `ItemEditor.tsx`, `parts.tsx` (due rows, cancel, subject form), `college.css`. Run `npx vitest run src/modules/college`.

@@ -1,0 +1,244 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { useMemoryStore } from '../../data/memoryStore'
+import { sampleData } from '../../data/sample'
+import { StoreProvider } from '../../data/StoreContext'
+import { DEFAULT_PROFILE, newItem, type Data, type Item, type Store } from '../../data/types'
+import { ToastProvider } from '../../ui'
+import ItemEditor, { cleanUrl } from './ItemEditor'
+import CollegePage from './Page'
+import SubjectPage from './SubjectPage'
+
+const TODAY = '2026-12-30' // a Wednesday
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(`${TODAY}T08:00:00`))
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+let store: Store
+
+const empty = (): Data => ({ profile: structuredClone(DEFAULT_PROFILE), items: [], areas: [], logs: [], routines: [], workouts: [] })
+
+function App({ data, path, editing }: { data: Data; path: string; editing?: Item }) {
+  const memory = useMemoryStore(data)
+  store = memory
+  const [item, setItem] = useState(editing)
+  return (
+    <StoreProvider store={memory}>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/m/college" element={<CollegePage />} />
+            <Route path="/subject/:id" element={<SubjectPage />} />
+          </Routes>
+          {item && <ItemEditor item={item} onClose={() => setItem(undefined)} />}
+        </MemoryRouter>
+      </ToastProvider>
+    </StoreProvider>
+  )
+}
+
+function show(path = '/m/college', data = sampleData(TODAY), editing?: Item) {
+  render(<App data={data} path={path} editing={editing} />)
+  return userEvent.setup()
+}
+
+const panel = (name: string) => within(screen.getByRole('region', { name }))
+const button = (name: string | RegExp) => screen.getByRole('button', { name })
+
+describe('college page', () => {
+  it('lists what is due soonest first, overdue at the top', () => {
+    show()
+    const titles = panel('What is due').getAllByRole('listitem').map(li => li.querySelector('.row-title')!.textContent)
+    expect(titles).toEqual(['OS scheduling assignment', 'DBMS ER diagram', 'Networks lab record', 'Maths mid-semester', 'DBMS quiz'])
+    expect(panel('What is due').getByText(/Overdue/)).toBeInTheDocument()
+  })
+
+  it('gives a new user two ways to begin and lists an added subject', async () => {
+    const user = show('/m/college', empty())
+    expect(screen.getByText('TimetableUpload')).toBeInTheDocument()
+    await user.click(button('Add a subject'))
+    await user.type(screen.getByLabelText('Name'), 'Compilers')
+    await user.clear(screen.getByLabelText('Semester'))
+    await user.type(screen.getByLabelText('Semester'), '1')
+    await user.type(screen.getByLabelText('Credits'), '3')
+    await user.dblClick(button('Save'))
+    expect(panel('Subjects').getByRole('link', { name: /Compilers/ })).toHaveTextContent('3 credits')
+    expect(store.data.areas).toHaveLength(1)
+  })
+
+  it('folds other semesters away', () => {
+    const data = sampleData(TODAY)
+    data.areas.push({ id: 'old', module: 'college', name: 'Physics', hidden: false, subject: { semester: 1, credits: 4, grade: 'A' } })
+    show('/m/college', data)
+    expect(screen.getByText('Physics').closest('details')).not.toHaveAttribute('open')
+  })
+
+  it('cancels one class on one date only, with a way back', async () => {
+    const user = show()
+    await user.click(button('Cancel DBMS on Today'))
+    expect(store.data.logs.filter(l => l.status === 'cancelled').map(l => l.date)).toEqual([TODAY])
+    expect(button('Cancel DBMS on Monday')).toBeInTheDocument()
+    await user.click(button('Restore DBMS on Today'))
+    expect(store.data.logs.some(l => l.status === 'cancelled')).toBe(false)
+  })
+
+  it('ticks an assignment done with Undo', async () => {
+    const user = show()
+    await user.click(screen.getByRole('checkbox', { name: 'DBMS ER diagram' }))
+    expect(screen.queryByRole('checkbox', { name: 'DBMS ER diagram' })).not.toBeInTheDocument()
+    await user.click(button('Undo'))
+    expect(screen.getByRole('checkbox', { name: 'DBMS ER diagram' })).not.toBeChecked()
+  })
+})
+
+describe('short codes', () => {
+  const LONG = 'Foundations of Artificial Intelligence and Computational Agents'
+
+  it('saves a trimmed code of up to 12 characters', async () => {
+    const user = show('/subject/dbms')
+    await user.click(button('Edit subject'))
+    const input = screen.getByLabelText('Short name or code')
+    expect(input).toHaveAttribute('maxlength', '12')
+    await user.type(input, ' CS301 ')
+    await user.click(button('Save'))
+    expect(store.data.areas.find(a => a.id === 'dbms')!.subject!.code).toBe('CS301')
+    expect(screen.getByRole('heading', { level: 1, name: 'DBMS' })).toBeInTheDocument()
+  })
+
+  it('renames weekly classes along with their subject', async () => {
+    const user = show('/subject/dbms')
+    await user.click(button('Edit subject'))
+    await user.clear(screen.getByLabelText('Name'))
+    await user.type(screen.getByLabelText('Name'), 'Databases')
+    await user.click(button('Save'))
+    expect(store.data.items.filter(i => i.areaId === 'dbms' && i.kind === 'class').map(i => i.title)).toEqual(['Databases'])
+  })
+
+  it('shows the code in tight lists, keeping the full name for screen readers', () => {
+    const data = sampleData(TODAY)
+    const dbms = data.areas.find(a => a.id === 'dbms')!
+    dbms.name = LONG
+    dbms.subject!.code = 'CI53'
+    data.items = data.items.map(i => (i.kind === 'class' && i.areaId === 'dbms' ? { ...i, title: LONG } : i))
+    show('/m/college', data)
+    for (const region of ["This week's classes", 'What is due']) {
+      const short = panel(region).getAllByText('CI53', { exact: false })[0]
+      expect(short).toHaveAttribute('aria-hidden', 'true')
+      expect(panel(region).getAllByText(LONG, { exact: false })[0]).toHaveClass('sr-only')
+    }
+    expect(panel('Subjects').getByText(LONG)).not.toHaveClass('sr-only')
+  })
+})
+
+describe('subject page', () => {
+  it('shows next class, exams with days left, assignments and links', () => {
+    const data = sampleData(TODAY)
+    data.items.push(newItem({ module: 'college', kind: 'exam', areaId: 'dbms', title: 'Viva', date: '2026-12-31' }))
+    data.items.push(newItem({ module: 'college', kind: 'exam', areaId: 'dbms', title: 'Final', date: '2027-01-11' }))
+    show('/subject/dbms', data)
+    expect(screen.getByRole('heading', { level: 1, name: 'DBMS' })).toBeInTheDocument()
+    expect(screen.getByText('Semester 2, 4 credits')).toBeInTheDocument()
+    expect(panel('Next class').getByText(/Today/)).toBeInTheDocument()
+    expect(panel('Exams').getByText(/Tomorrow/)).toBeInTheDocument()
+    expect(panel('Exams').getByText(/in 12 days/)).toBeInTheDocument()
+    expect(panel('Assignments').getByText('DBMS ER diagram')).toBeInTheDocument()
+    const link = panel('Resources').getByRole('link', { name: 'DBMS lecture notes' })
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('keeps a cancelled next class visible so it can be restored', async () => {
+    const user = show('/subject/dbms')
+    await user.click(button('Cancel DBMS on Today'))
+    expect(button('Restore DBMS on Today')).toBeInTheDocument()
+    expect(button('Cancel DBMS on Monday')).toBeInTheDocument()
+  })
+
+  it('says when a subject does not exist', () => {
+    show('/subject/nope')
+    expect(screen.getByText('This subject does not exist')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to College' })).toHaveAttribute('href', '/m/college')
+  })
+
+  it('asks before deleting a subject and names what goes with it', async () => {
+    const user = show('/subject/dbms')
+    await user.click(button('Delete subject'))
+    expect(screen.getByText(/Its 1 class, 1 assignment, 1 exam and 1 resource go too\./)).toBeInTheDocument()
+    await user.click(button('Keep it'))
+    expect(store.data.areas.some(a => a.id === 'dbms')).toBe(true)
+    await user.click(button('Delete subject'))
+    await user.click(button('Delete DBMS'))
+    expect(store.data.areas.some(a => a.id === 'dbms')).toBe(false)
+    expect(store.data.items.some(i => i.areaId === 'dbms')).toBe(false)
+  })
+})
+
+describe('item editor', () => {
+  const make = (kind: Item['kind'], patch: Partial<Item> = {}) => newItem({ module: 'college', kind, title: '', ...patch })
+
+  it('accepts only http and https links', () => {
+    expect(cleanUrl(' example.com/a ')).toBe('https://example.com/a')
+    expect(cleanUrl('http://example.com')).toBe('http://example.com')
+    expect(cleanUrl('localhost:3000/x')).toBe('https://localhost:3000/x')
+    expect(cleanUrl('')).toBe('')
+    for (const bad of ['javascript:alert(1)', 'mailto:a@b.c', 'ftp://x.y', 'data:text/html,x', 'two words']) expect(cleanUrl(bad)).toBeNull()
+  })
+
+  it('refuses a bad link in words', async () => {
+    const user = show('/m/college', empty(), make('resource'))
+    await user.type(screen.getByLabelText('Title'), 'Notes')
+    await user.type(screen.getByLabelText('Link'), 'javascript:alert(1)')
+    await user.click(button('Save'))
+    expect(screen.getByLabelText('Link')).toHaveAccessibleDescription(/http/)
+    expect(store.data.items).toHaveLength(0)
+  })
+
+  it('checks title, days, first and last day, and times', async () => {
+    const user = show('/m/college', empty(), make('class', { time: 600, endTime: 540, repeat: { days: [], until: '2026-12-01' } }))
+    await user.click(button('Save'))
+    expect(screen.getByLabelText('Title')).toHaveAccessibleDescription('Add a title')
+    expect(screen.getByLabelText('End')).toHaveAccessibleDescription('End time must be after the start time')
+    expect(screen.getByLabelText('Last day')).toHaveAccessibleDescription('Last day is before the first day')
+    expect(screen.getByRole('group', { name: 'Days' })).toHaveAccessibleDescription('Pick at least one day')
+    expect(store.data.items).toHaveLength(0)
+  })
+
+  it('needs a date for a time', async () => {
+    const user = show('/m/college', empty(), make('assignment', { time: 600 }))
+    await user.click(button('Save'))
+    expect(screen.getByLabelText('Due date')).toHaveAccessibleDescription('Add a date for this time')
+  })
+
+  it('creates a new item once when Save is pressed twice', async () => {
+    const user = show('/m/college', empty(), make('assignment'))
+    await user.type(screen.getByLabelText('Title'), 'Essay')
+    await user.dblClick(button('Save'))
+    expect(store.data.items.map(i => i.title)).toEqual(['Essay'])
+  })
+
+  it('deletes with an Undo that brings the logs back', async () => {
+    const data = sampleData(TODAY)
+    const habit = data.items.find(i => i.kind === 'habit')!
+    const user = show('/m/college', data, habit)
+    await user.click(button('Delete'))
+    expect(store.data.logs).toHaveLength(0)
+    await user.click(button('Undo'))
+    expect(store.data.items.some(i => i.id === habit.id)).toBe(true)
+    expect(store.data.logs).toHaveLength(2)
+  })
+
+  it('shows a Google item read-only with its link', () => {
+    show('/m/college', empty(), make('event', { title: 'Contest', source: 'google', url: 'https://example.com/g', date: TODAY }))
+    expect(screen.queryByLabelText('Title')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'https://example.com/g' })).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+})

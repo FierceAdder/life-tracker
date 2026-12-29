@@ -1,0 +1,83 @@
+/* College screens and the item editor. Tokens only; no blur of its own. */
+.college-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-content: start; }
+.college-dim { color: var(--dim); font-size: var(--t-s); }
+.college-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.college-name { min-width: 0; overflow-wrap: anywhere; }
+.college-intro { color: var(--mist); max-width: 34rem; }
+.college-start { margin-top: var(--s4); }
+.college-list, .college-subjects { list-style: none; margin: 0; padding: 0; min-width: 0; }
+
+.college-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--s4); align-items: start; }
+.college-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+
+.college-head { display: grid; gap: var(--s1); justify-items: start; }
+.college-back { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--mist); font-size: var(--t-s); }
+.college-head-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
+
+/* the week: one column per day that has classes, stacked on a phone */
+.college-week { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: var(--s2); align-items: start; }
+.college-day { min-width: 0; padding: var(--s3); background: var(--fill); border-radius: var(--r-ctl); }
+.college-class { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s2); padding-top: var(--s2); margin-top: var(--s2); border-top: 1px solid var(--hair); }
+.college-class > button:first-child {
+  display: grid;
+  justify-items: start;
+  flex: 1 1 7.5rem;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--s2);
+  text-align: left;
+  cursor: pointer;
+}
+.college-class > button:hover .college-name { text-decoration: underline; }
+.college-time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.college-class.is-cancelled .college-name, .college-class.is-cancelled .college-time, .college-line.is-cancelled .row-title { color: var(--dim); text-decoration: line-through; }
+.college-cancel { margin-top: var(--s1); }
+
+.college-line { display: flex; align-items: center; gap: var(--s3); }
+.college-line + .college-line { border-top: 1px solid var(--hair); }
+.college-line > :first-child { flex: 1; min-width: 0; }
+.college-line .college-cancel { margin: 0; }
+.college-line .row { border-top: 0; }
+.college-resource { display: grid; padding: var(--s2) 0; overflow-wrap: anywhere; }
+.college-resource a { display: inline-flex; align-items: center; min-height: var(--tap); }
+
+.college-subjects { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--s2); }
+.college-subjects a {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  column-gap: var(--s3);
+  height: 100%;
+  min-height: var(--tap);
+  padding: var(--s3);
+  background: var(--fill);
+  border-radius: var(--r-ctl);
+  text-decoration: none;
+}
+.college-subjects a:hover { background: var(--fill-strong); }
+.college-subjects .college-name { flex: 1 0 100%; font-weight: 600; }
+
+.college-fold summary { min-height: var(--tap); line-height: var(--tap); color: var(--mist); font-size: var(--t-s); cursor: pointer; }
+.college-fold h3 { margin: var(--s3) 0 var(--s2); }
+
+.college-form, .college-read { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+.college-form .field + .field { margin-top: 0; }
+.college-read { overflow-wrap: anywhere; }
+.college-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--s3); align-items: start; }
+.college-days, .college-progress { min-width: 0; margin: 0; padding: 0; border: 0; }
+.college-days { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.college-days legend, .college-progress legend { padding: 0; margin-bottom: var(--s1); font-size: var(--t-s); color: var(--mist); }
+.college-days label { position: relative; display: grid; place-items: center; min-width: var(--tap); min-height: var(--tap); padding: 0 var(--s2); }
+.college-days input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; background: var(--fill); border: 1px solid var(--hair); border-radius: var(--r-ctl); cursor: pointer; }
+.college-days input:checked { background: var(--ink); }
+.college-days span { position: relative; font-size: var(--t-s); font-weight: 600; pointer-events: none; }
+.college-days input:checked + span { color: var(--night); }
+.college-days .field-error { flex-basis: 100%; }
+.college-progress { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); align-items: start; }
+.college-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s3); margin-top: var(--s3); }
+.college-actions .btn-danger:not(:last-child):first-child { margin-right: auto; }
+.college-meta { display: flex; flex-wrap: wrap; column-gap: var(--s3); }
+.college-actions .btn { max-width: 100%; padding-block: var(--s2); overflow-wrap: anywhere; }
