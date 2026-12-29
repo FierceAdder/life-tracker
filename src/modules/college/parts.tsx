@@ -1,5 +1,6 @@
 // Pieces the College page and the subject page share.
 import { useRef, useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { useStore } from '../../data/StoreContext'
 import { newId, type Area, type Item } from '../../data/types'
 import { daysBetween, formatDay, formatTime, minutesOf, toDateStr } from '../../lib/dates'
@@ -76,18 +77,22 @@ export function DueRow({ item, subject, onOpen }: RowProps) {
   )
 }
 
-/** Cancel or restore one date of a weekly class. */
-export function CancelClass({ occurrence: { item, date, status } }: { occurrence: Occurrence }) {
+type ClassProps = { occurrence: Occurrence; onClose: () => void; onEdit: (item: Item) => void }
+
+/** What can be done with one date of a weekly class. */
+export function ClassSheet({ occurrence: { item, date, time, endTime, status }, onClose, onEdit }: ClassProps) {
   const store = useStore()
   const toast = useToast()
   const id = `${item.id}:${date}`
   const cancelled = status === 'cancelled'
-  const day = formatDay(date, toDateStr(new Date()))
+  const today = toDateStr(new Date())
   const area = store.data.areas.find(a => a.id === item.areaId)
   // A toast is narrow: say the short code when the class is named after its subject.
   const short = (area?.name === item.title && area.subject?.code) || item.title
 
+  // Closing comes first: a toast cannot be pressed while a sheet is open.
   const flip = () => {
+    onClose()
     const before = store.data.logs.find(l => l.id === id)
     const failed = () => toast('Could not save. Check your connection.')
     if (cancelled) {
@@ -95,7 +100,7 @@ export function CancelClass({ occurrence: { item, date, status } }: { occurrence
       return
     }
     store.save('logs', { id, itemId: item.id, date, status: 'cancelled' }).then(
-      () => toast(`Cancelled ${short} on ${dayInText(date, toDateStr(new Date()))}`, () => {
+      () => toast(`Cancelled ${short} on ${dayInText(date, today)}`, () => {
         // Attendance may already have marked this day: put that back rather than dropping it.
         ;(before ? store.save('logs', before) : store.remove('logs', id)).catch(failed)
       }),
@@ -103,11 +108,21 @@ export function CancelClass({ occurrence: { item, date, status } }: { occurrence
     )
   }
 
+  const edit = () => {
+    // Close before opening the editor, so it hands focus back to the class that was pressed.
+    flushSync(onClose)
+    onEdit(item)
+  }
+
   return (
-    <Button type="button" className="college-cancel" onClick={flip}
-      aria-label={`${cancelled ? 'Restore' : 'Cancel'} ${item.title} on ${day}`}>
-      {cancelled ? 'Restore' : 'Cancel'}
-    </Button>
+    <Sheet open onClose={onClose} title={item.title}>
+      <p>{[formatDay(date, today), time !== null && formatTime(time), endTime !== null && `to ${formatTime(endTime)}`].filter(Boolean).join(' ')}</p>
+      {(cancelled || item.place) && <p className="college-dim">{cancelled ? 'Cancelled' : item.place}</p>}
+      <div className="college-actions">
+        {item.source === 'user' && <Button type="button" onClick={edit}>Edit all classes</Button>}
+        <Button type="button" variant="solid" onClick={flip}>{cancelled ? 'Restore this class' : 'Cancel this class'}</Button>
+      </div>
+    </Sheet>
   )
 }
 

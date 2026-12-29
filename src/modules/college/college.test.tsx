@@ -83,11 +83,34 @@ describe('college page', () => {
 
   it('cancels one class on one date only, with a way back', async () => {
     const user = show()
-    await user.click(button('Cancel DBMS on Today'))
+    expect(panel("This week's classes").queryByRole('button', { name: /^Cancel/ })).not.toBeInTheDocument()
+    await user.click(button(/DBMS.*Today/))
+    await user.click(button('Cancel this class'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(store.data.logs.filter(l => l.status === 'cancelled').map(l => l.date)).toEqual([TODAY])
-    expect(button('Cancel DBMS on Monday')).toBeInTheDocument()
-    await user.click(button('Restore DBMS on Today'))
+    expect(button(/DBMS.*Today/)).toHaveTextContent('Cancelled')
+    expect(button(/DBMS.*Monday/)).not.toHaveTextContent('Cancelled')
+    await user.click(button(/DBMS.*Today/))
+    await user.click(button('Restore this class'))
     expect(store.data.logs.some(l => l.status === 'cancelled')).toBe(false)
+  })
+
+  it('undoes a cancelled class', async () => {
+    const user = show()
+    await user.click(button(/DBMS.*Today/))
+    await user.click(button('Cancel this class'))
+    await user.click(button('Undo'))
+    expect(store.data.logs.some(l => l.status === 'cancelled')).toBe(false)
+  })
+
+  it('edits every week of a class from its sheet, and gives focus back after', async () => {
+    const user = show()
+    const row = button(/DBMS.*Today/)
+    await user.click(row)
+    await user.click(button('Edit all classes'))
+    expect(screen.getByRole('dialog', { name: 'Edit class' })).toBeInTheDocument()
+    await user.click(button('Close'))
+    expect(row).toHaveFocus()
   })
 
   it('ticks an assignment done with Undo', async () => {
@@ -157,9 +180,12 @@ describe('subject page', () => {
 
   it('keeps a cancelled next class visible so it can be restored', async () => {
     const user = show('/subject/dbms')
-    await user.click(button('Cancel DBMS on Today'))
-    expect(button('Restore DBMS on Today')).toBeInTheDocument()
-    expect(button('Cancel DBMS on Monday')).toBeInTheDocument()
+    await user.click(panel('Next class').getByRole('button', { name: /Today/ }))
+    await user.click(button('Cancel this class'))
+    expect(panel('Next class').getByRole('button', { name: /Today.*Cancelled/ })).toBeInTheDocument()
+    expect(panel('Next class').getByRole('button', { name: /Monday/ })).toBeInTheDocument()
+    await user.click(panel('Next class').getByRole('button', { name: /Today/ }))
+    expect(button('Restore this class')).toBeInTheDocument()
   })
 
   it('says when a subject does not exist', () => {
@@ -240,5 +266,53 @@ describe('item editor', () => {
     expect(screen.queryByLabelText('Title')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'https://example.com/g' })).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+})
+
+describe('subject picker and adding from the College page', () => {
+  const picker = () => screen.getByLabelText('Subject') as HTMLSelectElement
+
+  it('adds an assignment with no subject from the College page and opens it from the due list', async () => {
+    const user = show()
+    await user.click(button('Add assignment'))
+    expect(picker()).toHaveValue('')
+    await user.type(screen.getByLabelText('Title'), 'Fee form')
+    await user.click(button('Save'))
+    expect(store.data.items.find(i => i.title === 'Fee form')).toMatchObject({ module: 'college', kind: 'assignment', areaId: null })
+    await user.click(panel('What is due').getByRole('button', { name: /Fee form/ }))
+    expect(screen.getByRole('dialog', { name: 'Edit assignment' })).toBeInTheDocument()
+  })
+
+  it('has an Add exam button on both pages, with the subject filled in on the subject page', async () => {
+    const user = show('/subject/dbms')
+    await user.click(button('Add exam'))
+    expect(picker()).toHaveValue('dbms')
+  })
+
+  it('lists current semester subjects first and moves an item with its id and logs', async () => {
+    const data = sampleData(TODAY)
+    data.areas.unshift({ id: 'old', module: 'college', name: 'Physics', hidden: false, subject: { semester: 1, credits: 4, grade: null } })
+    data.areas.push({ id: 'gone', module: 'college', name: 'Hidden one', hidden: true, subject: { semester: 2, credits: 1, grade: null } })
+    const item = data.items.find(i => i.title === 'DBMS ER diagram')!
+    data.logs.push({ id: `${item.id}:${item.date}`, itemId: item.id, date: item.date!, status: 'done' })
+    const logs = data.logs.length
+    const user = show('/m/college', data, item)
+    expect([...picker().options].map(o => o.text)).toEqual(
+      ['No subject', 'DBMS', 'Operating Systems', 'Computer Networks', 'Discrete Maths', 'Communication Skills', 'Physics'])
+    await user.selectOptions(picker(), 'os')
+    await user.click(button('Save'))
+    expect(store.data.items.find(i => i.id === item.id)).toEqual({ ...item, areaId: 'os' })
+    expect(store.data.logs).toHaveLength(logs)
+  })
+
+  it.each(['class', 'resource'] as const)('needs a subject for a %s', async kind => {
+    const user = show('/m/college', sampleData(TODAY), newItem({ module: 'college', kind, title: 'X' }))
+    await user.click(button('Save'))
+    expect(picker()).toHaveAccessibleDescription('Pick a subject')
+  })
+
+  it('has no picker outside college', () => {
+    show('/m/college', sampleData(TODAY), newItem({ module: 'events', kind: 'event', title: '' }))
+    expect(screen.queryByLabelText('Subject')).not.toBeInTheDocument()
   })
 })

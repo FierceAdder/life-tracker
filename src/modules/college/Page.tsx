@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useVisibleItems } from '../../data/selectors'
 import { useStore } from '../../data/StoreContext'
-import type { Area, Item } from '../../data/types'
+import { newItem, type Area, type Item } from '../../data/types'
 import TimetableUpload from '../../features/timetable/TimetableUpload'
 import { addDays, formatDay, formatTime, toDateStr } from '../../lib/dates'
-import { occurrences } from '../../lib/occurrences'
+import { occurrences, type Occurrence } from '../../lib/occurrences'
 import { Button, Panel } from '../../ui'
 import Grades from './Grades'
 import ItemEditor from './ItemEditor'
-import { bySoonest, CancelClass, DueRow, isPast, SubjectName, SubjectSheet } from './parts'
+import { bySoonest, ClassSheet, DueRow, isPast, SubjectName, SubjectSheet } from './parts'
 import './college.css'
 
 export default function CollegePage() {
@@ -17,6 +17,7 @@ export default function CollegePage() {
   const items = useVisibleItems().filter(i => i.module === 'college')
   const [editing, setEditing] = useState<Item | null>(null)
   const [adding, setAdding] = useState(false)
+  const [picked, setPicked] = useState<Occurrence | null>(null)
   const now = new Date()
   const today = toDateStr(now)
 
@@ -51,8 +52,11 @@ export default function CollegePage() {
     </ul>
   )
 
+  const add = (kind: 'assignment' | 'exam') => (
+    <Button type="button" onClick={() => setEditing(newItem({ module: 'college', kind, title: '' }))}>Add {kind}</Button>
+  )
   const duePanel = (
-    <Panel title="What is due">
+    <Panel title="What is due" action={<div className="college-add">{add('assignment')}{add('exam')}</div>}>
       {due.length
         ? <ul className="college-list">{due.map(i => <DueRow key={i.id} item={i} subject={areaOf(i.areaId)} onOpen={setEditing} />)}</ul>
         : <p className="college-dim">No assignments or exams are waiting.</p>}
@@ -88,16 +92,17 @@ export default function CollegePage() {
                     <ul className="college-list">
                       {week.filter(o => o.date === date).map(o => {
                         const area = areaOf(o.item.areaId)
+                        const cancelled = o.status === 'cancelled'
                         return (
-                          <li key={o.item.id} className={o.status === 'cancelled' ? 'college-class is-cancelled' : 'college-class'}>
-                            <button type="button" onClick={() => setEditing(o.item)}>
-                              <span className="college-time">{o.time === null ? 'All day' : formatTime(o.time)}</span>
+                          <li key={o.item.id}>
+                            <button type="button" className={cancelled ? 'college-class is-cancelled' : 'college-class'} onClick={() => setPicked(o)}>
+                              <span className="college-time">{o.time === null ? 'All day' : formatTime(o.time)}</span>{' '}
                               <span className="college-name">
                                 {area && o.item.title === area.name ? <SubjectName area={area} /> : o.item.title}
-                              </span>
-                              <span className="college-dim">{o.status === 'cancelled' ? 'Cancelled' : o.item.place}</span>
+                              </span>{' '}
+                              <span className="college-dim">{cancelled ? 'Cancelled' : o.item.place}</span>
+                              <span className="sr-only">, {formatDay(date, today)}</span>
                             </button>
-                            <CancelClass occurrence={o} />
                           </li>
                         )
                       })}
@@ -129,6 +134,7 @@ export default function CollegePage() {
       )}
 
       {adding && <SubjectSheet onClose={() => setAdding(false)} />}
+      {picked && <ClassSheet occurrence={picked} onClose={() => setPicked(null)} onEdit={setEditing} />}
       {editing && <ItemEditor item={editing} onClose={() => setEditing(null)} />}
     </div>
   )

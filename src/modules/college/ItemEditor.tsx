@@ -75,7 +75,10 @@ function Editor({ item, onClose }: Props) {
   const fields = FIELDS[item.kind]
   // Decided once: saving makes a new item exist while the sheet is still closing.
   const [isNew] = useState(() => !store.data.items.some(i => i.id === item.id))
+  const hasSubject = item.module === 'college' && ['assignment', 'exam', 'resource', 'class'].includes(item.kind)
+  const needsSubject = item.kind === 'class' || item.kind === 'resource'
   const [initial] = useState(() => ({
+    areaId: item.areaId ?? '',
     title: item.title,
     date: item.date ?? (isNew && item.kind === 'class' ? toDateStr(new Date()) : ''),
     endDate: item.endDate ?? '',
@@ -96,6 +99,13 @@ function Editor({ item, onClose }: Props) {
   const busy = useRef(false)
   const daysError = useId()
   const noteId = useId()
+  const subjectId = useId()
+
+  // This semester's subjects first. The item's own subject stays listed even if hidden, so saving cannot drop it.
+  const current = store.data.profile.currentSemester
+  const subjects = store.data.areas
+    .filter(a => a.module === 'college' && (!a.hidden || a.id === item.areaId))
+    .sort((a, b) => Number(b.subject?.semester === current) - Number(a.subject?.semester === current))
 
   const set = (key: keyof typeof initial, value: string | number[]) => setForm(f => ({ ...f, [key]: value }))
 
@@ -106,6 +116,7 @@ function Editor({ item, onClose }: Props) {
   function validate() {
     const found: typeof errors = {}
     if (!form.title.trim()) found.title = 'Add a title'
+    if (hasSubject && needsSubject && !form.areaId) found.areaId = 'Pick a subject'
     if (fields.days && !form.days.length) found.days = 'Pick at least one day'
     if (fields.date) {
       if (item.kind === 'class' && !form.date) found.date = 'Add the first day'
@@ -129,6 +140,7 @@ function Editor({ item, onClose }: Props) {
 
   function build(): Item {
     const next: Item = { ...item, title: form.title.trim() }
+    if (hasSubject) next.areaId = form.areaId || null
     if (fields.date) next.date = form.date || null
     if (fields.endDate) next.endDate = form.endDate || null
     if (fields.time) next.time = toMinutes(form.time)
@@ -194,6 +206,17 @@ function Editor({ item, onClose }: Props) {
     <Sheet open onClose={close} title={`${isNew ? 'Add' : 'Edit'} ${kind}`}>
       <form className="college-form" onSubmit={submit} noValidate>
         {field('title', 'Title', 'text', { autoFocus: isNew })}
+        {hasSubject && (
+          <div className="field">
+            <label htmlFor={subjectId}>Subject</label>
+            <select id={subjectId} className="input" value={form.areaId} onChange={e => set('areaId', e.target.value)}
+              aria-invalid={errors.areaId ? true : undefined} aria-describedby={errors.areaId ? `${subjectId}-error` : undefined}>
+              <option value="">{needsSubject ? 'Pick a subject' : 'No subject'}</option>
+              {subjects.map(a => <option key={a.id} value={a.id}>{a.subject?.code ? `${a.subject.code} ${a.name}` : a.name}</option>)}
+            </select>
+            {errors.areaId && <p className="field-error" id={`${subjectId}-error`}>{errors.areaId}</p>}
+          </div>
+        )}
         {fields.days && (
           <fieldset className="college-days" aria-describedby={errors.days ? daysError : undefined}>
             <legend>{fields.days}</legend>

@@ -4,11 +4,11 @@ import { useVisibleItems } from '../../data/selectors'
 import { useStore } from '../../data/StoreContext'
 import { newItem, type Area, type Item, type ItemKind } from '../../data/types'
 import { addDays, formatDay, formatTime, minutesOf, toDateStr } from '../../lib/dates'
-import { endMinute, occurrences } from '../../lib/occurrences'
+import { endMinute, occurrences, type Occurrence } from '../../lib/occurrences'
 import { Button, Panel, Row, Sheet } from '../../ui'
 import Attendance from './Attendance'
 import ItemEditor, { cleanUrl } from './ItemEditor'
-import { bySoonest, CancelClass, DueRow, isPast, SubjectSheet } from './parts'
+import { bySoonest, ClassSheet, DueRow, isPast, SubjectSheet } from './parts'
 import './college.css'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -38,6 +38,7 @@ function Subject({ area }: { area: Area }) {
   const [editing, setEditing] = useState<Item | null>(null)
   const [sheet, setSheet] = useState<'edit' | 'delete' | null>(null)
   const [failed, setFailed] = useState('')
+  const [picked, setPicked] = useState<Occurrence | null>(null)
   const now = new Date()
   const today = toDateStr(now)
 
@@ -108,10 +109,9 @@ function Subject({ area }: { area: Area }) {
             {shown.length ? (
               <ul className="college-list">
                 {shown.map(o => (
-                  <li key={`${o.item.id}:${o.date}`} className={o.status === 'cancelled' ? 'college-line is-cancelled' : 'college-line'}>
+                  <li key={`${o.item.id}:${o.date}`} className={o.status === 'cancelled' ? 'is-cancelled' : undefined}>
                     <Row title={`${formatDay(o.date, today)} ${times(o.time, o.endTime)}`}
-                      meta={o.status === 'cancelled' ? 'Cancelled' : o.item.place} />
-                    <CancelClass occurrence={o} />
+                      meta={o.status === 'cancelled' ? 'Cancelled' : o.item.place} onOpen={() => setPicked(o)} />
                   </li>
                 ))}
               </ul>
@@ -189,6 +189,7 @@ function Subject({ area }: { area: Area }) {
           <Button type="button" variant="danger" onClick={destroy}>Delete {area.name}</Button>
         </div>
       </Sheet>
+      {picked && <ClassSheet occurrence={picked} onClose={() => setPicked(null)} onEdit={setEditing} />}
       {editing && <ItemEditor item={editing} onClose={() => setEditing(null)} />}
     </div>
   )
