@@ -1,5 +1,22 @@
 # Quick add
 
+## The box
+
+Quick add sits at the top of every page on a laptop. On a phone, Add in the bottom bar opens it in a sheet.
+
+As you type, it shows how the line was read: title, day, time, where it goes, and the subject for college. Each part can be changed. A part changed by hand stays that way while you keep typing, until the box is emptied. Enter or Save adds the item, and the toast offers Undo.
+
+- `/` moves to the box on a laptop, unless you are typing in a field or a sheet is open. Escape hides the reading and keeps the text.
+- An empty title is not saved.
+- Only switched-on modules are offered, never gym or habits. If the line points at a module that is off, it goes to Events, else Side quests, else the first one on.
+- Changing the module changes the kind: college assignment, contests contest, goals goal, quests side quest, events event (task without a date). The module the line pointed at keeps the kind that was read, so an exam stays an exam.
+- Setting a time on an item with no day sets today. Clearing the day clears the time.
+- If saving fails the text stays. Trying again replaces the same item, so it is never added twice.
+- In the sheet, saving closes it so that Undo can be pressed. Closing it without saving keeps the text.
+- The calendar opens it with a day and time already set. Those win over words in the line, and are dropped when the sheet closes.
+
+## Reading the line
+
 One typed line becomes an item: a title, a date, a time, a kind and a module. It follows fixed rules. No AI is used and nothing is saved by this step.
 
 ## Examples
@@ -70,6 +87,7 @@ Title: the words used for the date, and `someday`, are removed, with any `on`, `
 
 ## Files and tests
 
+- `src/features/quickadd/`: the box (`QuickAdd.tsx`, `quickadd.css`). Run `npx vitest run src/features/quickadd`
 - `src/lib/quickAdd.ts`: `parseQuickAdd(text, now, subjects)`
 - `src/lib/quickAdd.test.ts`: `npx vitest run src/lib/quickAdd.test.ts`
 
