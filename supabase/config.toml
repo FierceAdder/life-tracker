@@ -18,6 +18,18 @@ enabled = true
 [edge_runtime]
 enabled = true
 
+# Read by the functions. See docs/guide/google-calendar.md for hosting.
+[edge_runtime.secrets]
+GOOGLE_CLIENT_ID = "env(GOOGLE_CLIENT_ID)"
+GOOGLE_CLIENT_SECRET = "env(GOOGLE_CLIENT_SECRET)"
+# The only address the app is served from, and the callback exactly as registered with Google.
+APP_URL = "http://localhost:5173"
+GOOGLE_CALLBACK_URL = "http://127.0.0.1:54321/functions/v1/google-calendar/callback"
+
+# The browser comes back from Google without a sign-in token; the function checks tokens itself.
+[functions.google-calendar]
+verify_jwt = false
+
 # Not used by the app, turned off to save memory.
 [analytics]
 enabled = false

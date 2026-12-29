@@ -56,6 +56,7 @@ Google sign-in needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, wi
 | File | What it holds |
 |---|---|
 | `supabase/migrations/0001_records.sql` | Table, privacy rules, delete and change-message functions |
+| `supabase/migrations/0002_google_connections.sql` | Google Calendar tokens, server only (see [Google Calendar](google-calendar.md)) |
 | `supabase/config.toml` | Local services and sign-in settings |
 | `src/data/supabaseStore.tsx` | The synced store |
 | `src/data/supabaseClient.ts` | The client, or `null` |
