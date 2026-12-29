@@ -1,3 +1,4 @@
+import { toDateStr } from './dates'
 import * as chrono from 'chrono-node'
 import type { Area, DateStr, ItemKind, ModuleId } from '../data/types'
 
@@ -15,7 +16,6 @@ const DANGLING_BEFORE = new RegExp(`(?:${DANGLING}[\\s,:]*)+$`, 'iu')
 const DANGLING_ONLY = new RegExp(`^(?:[\\s,.!]*${DANGLING})+[\\s,.!]*$`, 'iu')
 
 const pad = (n: number) => String(n).padStart(2, '0')
-const localDate = (d: Date): DateStr => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const minutes = (d: Date) => d.getHours() * 60 + d.getMinutes()
 
 function readWhen(text: string, now: Date) {
@@ -35,7 +35,7 @@ function readWhen(text: string, now: Date) {
     : (chrono.en.GB.parseDate(main.text, midnight, { forwardDate: true }) ?? main.start.date())
   const time = atTime ? minutes(atTime.start.date()) : null
   const weekdayOnly = main.start.isCertain('weekday') && !main.start.isCertain('day')
-  if (weekdayOnly && time !== null && localDate(start) === localDate(now) && time < minutes(now)) {
+  if (weekdayOnly && time !== null && toDateStr(start) === toDateStr(now) && time < minutes(now)) {
     start.setDate(start.getDate() + 7)
   }
 
@@ -44,7 +44,7 @@ function readWhen(text: string, now: Date) {
   for (const r of new Set([main, atTime ?? main])) {
     const end = r.end?.date()
     // An end on another day has nowhere to go, so those words stay in the title.
-    if (end && localDate(end) !== localDate(r.start.date())) continue
+    if (end && toDateStr(end) !== toDateStr(r.start.date())) continue
     if (r === atTime && end && r.end!.isCertain('hour') && minutes(end) > time!) endTime = minutes(end)
     let from = r.index
     // chrono reads "day after tomorrow" as "tomorrow".
@@ -55,7 +55,7 @@ function readWhen(text: string, now: Date) {
     }
     spans.push([from, r.index + r.text.length])
   }
-  return { date: localDate(start), time, endTime, spans }
+  return { date: toDateStr(start), time, endTime, spans }
 }
 
 function removeSpans(text: string, spans: [number, number][]) {

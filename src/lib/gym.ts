@@ -1,7 +1,6 @@
+import { toDateStr } from './dates'
 import { newId, type DateStr, type Routine, type SetEntry, type Workout } from '../data/types'
 
-const localDate = (d: Date): DateStr =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 // Unfinished workouts are never history.
 const finished = (workouts: Workout[]) => workouts.filter(w => w.endedAt !== null)
@@ -28,7 +27,7 @@ export function startWorkout(routine: Routine | null, workouts: Workout[], now: 
   })
   return {
     id: newId(), routineId: routine?.id ?? null, name: routine?.name ?? 'Workout',
-    date: localDate(now), startedAt: now.getTime(), endedAt: null, sets,
+    date: toDateStr(now), startedAt: now.getTime(), endedAt: null, sets,
   }
 }
 
