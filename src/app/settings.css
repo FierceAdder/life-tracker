@@ -1,0 +1,10 @@
+/* One column, so the sections are read in order. */
+.settings { max-width: 40rem; display: grid; gap: var(--s4); }
+.settings-dim { font-size: var(--t-s); color: var(--dim); margin-bottom: var(--s3); }
+.settings-dim:last-child { margin-bottom: 0; }
+.settings-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+.settings-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s2) var(--s4); margin: 0; }
+.settings-facts dt { color: var(--dim); }
+.settings-facts dd { margin: 0; overflow-wrap: anywhere; }
+.settings-delete { margin-top: var(--s4); }
+.settings-gap { margin-top: var(--s3); }
