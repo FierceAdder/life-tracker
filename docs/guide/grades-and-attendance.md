@@ -70,3 +70,41 @@ Every class counts as attended unless you mark it missed or cancelled. A cancell
 12 of 20 attended is 60%. Attending n more gets you there when (12 + n) / (20 + n) >= 0.75, so n >= 12: you must attend 12.
 
 A Monday and Wednesday class, semester starting Monday 7 December, read at noon on Wednesday 30 December: Mondays 7, 14, 21, 28 and Wednesdays 9, 16, 23, 30 make 8. Mark one cancelled and one missed: 7 held, 6 attended, 85.7%. You can miss 1, because 6 / 8 is exactly 75%.
+
+## The screens
+
+| File | Holds |
+|---|---|
+| `src/modules/college/Grades.tsx` | CGPA, SGPA, grade pickers, past semesters |
+| `src/modules/college/Attendance.tsx` | one subject's attendance, and `NoClassesToday` |
+| `src/modules/college/Settings.tsx` | current semester and dates, attendance, grade scale |
+| `src/modules/college/college-marks.css` | their styles |
+
+Each brings its own panels, so never mount one inside a `Panel`. Test them with `npx vitest run src/modules/college/grades.test.tsx`.
+
+### Grades
+
+- The current CGPA and this semester's SGPA are at the top, then each semester, the current one first.
+- Picking a grade saves it and both numbers change at once. Hidden subjects are listed and marked, because they still count.
+- A grade no longer in your scale stays on the subject, marked "not in your scale", and counts as pending.
+- **Add a past semester** takes a semester number, an SGPA from 0 to your scale's highest points (2 decimals at most) and credits above 0. It refuses the current semester and one already entered by hand.
+- A semester entered by hand says so and ignores its subjects. **Use subjects instead** switches back; with no subjects it is **Remove semester**. Both offer Undo.
+
+### Attendance
+
+- `<Attendance areaId />` shows nothing when attendance is switched off.
+- The first line answers "can I skip?": "You can miss 5 more", "Attend the next 12 classes to reach 75%", "Miss the next class and you drop below 75%", or "You can no longer reach 75%".
+- "No longer reach" also appears when the semester has an end date and fewer classes are left than you need in a row. Extra classes added later can change that. Without an end date this cannot be known.
+- Under it: the percentage, classes attended, and whether you are below target, in words.
+- Then every finished class, newest first, as Attended, Missed or Cancelled. Attended removes the mark, since it is the default.
+- With no semester start date it asks you to set one, because holidays before the start would count.
+- **No classes today** (`NoClassesToday`) cancels all of today's classes in every subject, including later ones. Undo puts back exactly what was there. It is hidden on days without classes.
+
+### Settings
+
+- Semester dates belong to the current semester. Change the current semester to edit another one's. The end must be after the start.
+- The attendance target is 1 to 100.
+- Grade names must be present and different (ignoring capitals), points 0 to 100, and at least one grade must remain. Nothing changes until **Save grade scale**.
+- Renaming a grade renames it on your subjects too.
+- Removing a grade (or resetting) asks first if a subject uses it. Those subjects become pending.
+- Changing the scale does not change SGPAs entered by hand.
