@@ -23,7 +23,7 @@ const page = () => within(screen.getByRole('main'))
 it.each([
   ['/', 'Dashboard'],
   ['/calendar', 'CalendarPage'],
-  ['/m/gym', 'GymPage'],
+  ['/m/gym', 'Start a workout'],
   ['/m/college', 'What is due'],
   ['/subject/dbms', 'Semester 2, 4 credits'],
   ['/tracker/reading', 'TrackerPage reading'],
