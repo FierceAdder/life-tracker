@@ -26,7 +26,7 @@ it.each([
   ['/m/gym', 'GymPage'],
   ['/m/college', 'What is due'],
   ['/subject/dbms', 'Semester 2, 4 credits'],
-  ['/tracker/reading', 'TrackerPage reading'],
+  ['/tracker/reading', 'A novel'],
   ['/settings', 'Settings'],
 ])('%s shows %s', (path, text) => {
   render(<Harness path={path} />)
