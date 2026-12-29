@@ -1,0 +1,47 @@
+/* Grades, attendance and college settings. Panels sit side by side in the page, never inside each other. */
+.college-marks { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+.college-add { justify-self: start; }
+.college-note { margin-top: var(--s3); font-size: var(--t-s); color: var(--mist); }
+.college-note + .btn { margin-top: var(--s3); }
+.college-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); font-size: var(--t-s); color: var(--mist); font-variant-numeric: tabular-nums; }
+.college-facts strong { color: var(--ink); font-size: var(--t-m); }
+.college-facts + .btn { margin-top: var(--s3); }
+.college-list { list-style: none; margin: var(--s3) 0 0; padding: 0; }
+
+.college-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+.college-figure { display: flex; flex-direction: column; justify-content: space-between; gap: var(--s1); }
+.college-figure-name { font-size: var(--t-s); color: var(--mist); }
+.college-figure-value { font-size: calc(var(--t-2xl) * 1.5); font-weight: 300; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.college-figure-none { font-size: var(--t-xl); font-weight: 300; color: var(--dim); }
+
+.college-subject { display: flex; align-items: center; gap: var(--s3); min-height: 3.5rem; padding: var(--s2) 0; border-top: 1px solid var(--hair); }
+.college-subject-name { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s2); overflow-wrap: anywhere; }
+.college-subject-name small { flex-basis: 100%; font-size: var(--t-s); color: var(--dim); }
+.college-grade { width: 8.5rem; flex: none; }
+
+.college-verdict { font-size: var(--t-xl); font-weight: 400; line-height: 1.2; letter-spacing: -.015em; margin-bottom: var(--s2); text-wrap: balance; }
+.college-meter { position: relative; height: .375rem; margin-top: var(--s3); border-radius: 1rem; background: var(--fill-strong); }
+.college-meter span { display: block; height: 100%; border-radius: inherit; background: var(--ink); }
+.college-meter i { position: absolute; top: -.3rem; bottom: -.3rem; width: 2px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 2px var(--night); }
+.college-none { margin-top: var(--s4); }
+.college-classes li { border-top: 1px solid var(--hair); }
+.college-class { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); margin: 0; padding: var(--s2) 0; border: 0; min-width: 0; }
+/* floated so the legend behaves like any other flex item */
+.college-class legend { float: left; flex: 1 1 8rem; padding: 0; font-size: var(--t-s); font-variant-numeric: tabular-nums; }
+.college-mark { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s3); border: 1px solid var(--hair); border-radius: var(--r-ctl); font-size: var(--t-s); color: var(--mist); cursor: pointer; }
+.college-mark:hover { background: var(--fill); }
+.college-mark:has(:checked) { background: var(--fill-strong); border-color: var(--dim); color: var(--ink); font-weight: 600; }
+.college-mark input, .college-switch input { margin: 0; }
+
+.college-switch { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); cursor: pointer; }
+.college-switch input { width: 1.25rem; height: 1.25rem; }
+.college-form { margin-top: var(--s3); }
+.college-submit { margin-top: var(--s3); }
+.college-scale-row { display: grid; grid-template-columns: minmax(0, 1fr) 6rem var(--tap); align-items: center; gap: var(--s2); margin-top: var(--s2); }
+.college-scale-head { font-size: var(--t-s); color: var(--mist); }
+.college-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+
+@media (max-width: 26rem) {
+  .college-class legend { flex-basis: 100%; }
+  .college-mark { flex: 1; padding: 0 var(--s2); }
+}
