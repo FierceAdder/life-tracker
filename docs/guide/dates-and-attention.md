@@ -37,9 +37,11 @@ At most 3 items, plus a count of the rest.
 
 - Quests, classes, habits, resources, repeating items and undated items never appear. Neither do done or cancelled ones.
 - Only assignments, tasks and goals become overdue: after their date, or after their time on the day.
+- One of those with an end date is due on the end date, at the end time if it has one.
 - Events, contests and exams drop off once they end. Without an end time that is 60 minutes after the start (end of day if untimed, end of the last day if multi-day).
+- Something that started on an earlier day and is not over sorts as today, after what is due today.
 - Order: overdue first, then date and time. No time counts as end of day. On a tie, assignments, exams and events come first.
-- Urgent (the only colour) means overdue, today or tomorrow.
+- Urgent (the only colour) means overdue, or due today or tomorrow. An event, contest or exam is urgent only if it starts or ends today or tomorrow.
 
 ## Files and tests
 

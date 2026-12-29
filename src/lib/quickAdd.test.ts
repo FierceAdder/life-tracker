@@ -124,3 +124,50 @@ describe('title and empty input', () => {
     expect(parseQuickAdd(text, now, subjects).title).toBe(title)
   })
 })
+
+describe('bare number ranges', () => {
+  it.each(['read chapter 2 to 4', 'do questions 1 to 10', 'submit lab 4 to 6', 'solve 3-5', 'novel 2 to 4', 'marks 1 to 10'])('%s is not a time', text => {
+    expect(parseQuickAdd(text, now, [])).toMatchObject({ title: text, date: null, time: null, endTime: null })
+  })
+
+  it('keeps the date next to one', () => {
+    expect(parseQuickAdd('read chapter 2 to 4 Friday', now, [])).toMatchObject({ title: 'read chapter 2 to 4', date: '2027-01-01', time: null })
+  })
+
+  it('is a time after "at"', () => {
+    expect(parseQuickAdd('gym at 6 to 7', now, [])).toMatchObject({ title: 'gym', time: 360, endTime: 420 })
+  })
+})
+
+describe('smaller cases', () => {
+  it.each(['exam last monday', '24/7 support ticket'])('%s has no date', text => {
+    expect(parseQuickAdd(text, now, [])).toMatchObject({ title: text, date: null, time: null })
+  })
+
+  it.each([
+    ['assignment given today due Friday', 'assignment given today', '2027-01-01'],
+    ['report today, submit by Friday', 'report today, submit', '2027-01-01'],
+    ['exam on 24/7', 'exam', '2027-07-24'],
+    ['submit before 5pm Friday', 'submit', '2027-01-01'],
+    ['submit assignment till Friday', 'submit assignment', '2027-01-01'],
+    ['submit until Friday', 'submit', '2027-01-01'],
+  ])('%s', (text, title, date) => {
+    expect(parseQuickAdd(text, now, [])).toMatchObject({ title, date })
+  })
+
+  it('matches a subject named like a common word only in capitals', () => {
+    for (const name of ['IT', 'Is', 'as', 'AM', 'or', 'us', 'me']) {
+      const list = [subject('x', name)]
+      expect(parseQuickAdd(`finish ${name.toLowerCase()} now`, now, list).areaId).toBeNull()
+      expect(parseQuickAdd(`finish ${name.toUpperCase()} sheet`, now, list).areaId).toBe('x')
+    }
+    expect(parseQuickAdd('os assignment friday', now, subjects).areaId).toBe('os')
+  })
+})
+
+it('finds a subject by its short code as well as its name', () => {
+  const ml: Area = { id: 'ml', module: 'college', name: 'Machine Learning', hidden: false, subject: { semester: 5, credits: 4, grade: null, code: 'CI53' } }
+  const now = new Date(2026, 11, 30, 10)
+  expect(parseQuickAdd('ci53 assignment Friday', now, [ml])).toMatchObject({ areaId: 'ml', kind: 'assignment', date: '2027-01-01' })
+  expect(parseQuickAdd('machine learning exam 5/1', now, [ml])).toMatchObject({ areaId: 'ml', kind: 'exam' })
+})

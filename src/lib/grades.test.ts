@@ -28,13 +28,14 @@ describe('sgpa', () => {
   it('ignores trackers', () => {
     expect(sgpa([tracker, subject(4, 'O')], SCALE)).toEqual({ value: 10, credits: 4, pending: 0 })
   })
-  it('rounds a half up', () => {
-    // (1 x 9 + 7 x 8) / 8 = 65 / 8 = 8.125
-    expect(sgpa([subject(1, 'A+'), subject(7, 'A')], SCALE).value).toBe(8.13)
-  })
 })
 
 describe('cgpa', () => {
+  it('rounds a half up', () => {
+    // (7.00 x 20 + 7.07 x 20) / 40 = 7.035 exactly, which floating point puts just below the half
+    const manual = [semester(1, { sgpa: 7, credits: 20 }), semester(2, { sgpa: 7.07, credits: 20 })]
+    expect(cgpa([], manual, SCALE).value).toBe(7.04)
+  })
   it('weights semesters by credits, not a plain average of SGPAs', () => {
     expect(cgpa(sem2, semesters, SCALE)).toEqual({ value: 8.28, credits: 29, pending: 0 })
   })

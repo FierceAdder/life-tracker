@@ -46,10 +46,12 @@ Dates and times:
 - A time without a date means today, or tomorrow if it has passed.
 - A bare hour is read on the 24-hour clock: `at 6` is 06:00. Write `6pm` for the evening.
 - `next Friday` skips the coming Friday and means the one after.
-- A range such as `6 to 7pm` gives a start and an end time.
+- A range such as `6 to 7pm` gives a start and an end time. It needs am/pm, a colon or `at`: `chapter 2 to 4` stays in the title.
+- `last Monday` and `24/7` are not read as dates (`on 24/7` is).
+- A date after `due` or `by` wins over an earlier one.
 - A range ending on another day (`3-5 Jan`, `11pm-1am`) has no end date to go in, so those words stay in the title. The start date and time are still filled.
 - Not read as dates: `now`, a length of time (`2 hours`, but `in 2 days` is a date), a month with no day, `morning` or `night` alone, and `sat`, `sun` or `wed` alone.
-- Only the first date and the first time are used. Any others stay in the title.
+- Apart from that, only the first date and the first time are used. Any others stay in the title.
 
 Kind and module. The first match in this list decides the kind:
 
@@ -62,8 +64,9 @@ Kind and module. The first match in this list decides the kind:
 
 - Words match whole and ignoring case, plurals included, so `contest` is not `test`.
 - A subject name always puts the item in college, under that subject. The longest matching name wins, and hidden subjects are ignored.
+- A subject named IT, IS, AS, AM, OR, US or ME matches only when typed in capitals.
 
-Title: the words used for the date, and `someday`, are removed, with any `on`, `at`, `by`, `due` or `from` left hanging beside them. Your capital letters are kept. The title can be empty (empty input, or only a date), so whatever saves the item has to handle that.
+Title: the words used for the date, and `someday`, are removed, with any `on`, `at`, `by`, `due`, `from`, `before`, `till` or `until` left hanging beside them. Your capital letters are kept. The title can be empty (empty input, or only a date), so whatever saves the item has to handle that.
 
 ## Files and tests
 
