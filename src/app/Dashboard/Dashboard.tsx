@@ -1,3 +1,16 @@
+import CardGrid from './CardGrid'
+import FourteenDays from './FourteenDays'
+import TopStrip from './TopStrip'
+import { useNow } from './useNow'
+import './dash.css'
+
 export default function Dashboard() {
-  return <p>Dashboard</p>
+  const now = useNow()
+  return (
+    <div className="dash">
+      <TopStrip now={now} />
+      <FourteenDays now={now} />
+      <CardGrid />
+    </div>
+  )
 }
