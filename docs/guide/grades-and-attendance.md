@@ -1,0 +1,72 @@
+# Grades and attendance
+
+The rules behind SGPA, CGPA and attendance. They are pure functions: they read what they are given and save nothing.
+
+| File | Holds |
+|---|---|
+| `src/lib/grades.ts` | `sgpa`, `cgpa` |
+| `src/lib/attendance.ts` | `attendance`, `subjectAttendance` |
+
+Test them with `npx vitest run src/lib/grades.test.ts src/lib/attendance.test.ts`.
+
+## SGPA and CGPA
+
+A grade is worth the points your grade scale gives it. Each subject counts in proportion to its credits:
+
+    SGPA = sum of (points x credits) / sum of credits
+
+With the default scale, one semester with 4 credits of A+, 3 of A and 2 of O:
+
+    (9 x 4) + (8 x 3) + (10 x 2) = 36 + 24 + 20 = 80
+    80 / 9 credits = 8.89
+
+CGPA is the same sum over every semester together. If semester 1 was 8.0 over 20 credits:
+
+    (8.0 x 20) + 80 = 240
+    240 / (20 + 9) = 240 / 29 = 8.28
+
+### Why not average the SGPAs
+
+(8.0 + 8.89) / 2 = 8.44, which is wrong. It gives the 9-credit semester the same weight as the 20-credit one, so a small good semester counts for far more than it should. The CGPA is 8.28.
+
+### Rules
+
+- Results are rounded to 2 decimals at the end only. CGPA adds up unrounded semester totals.
+- `sgpa` covers the subjects it is given, so pass one semester's.
+- A fail is 0 points and its credits still count. When you clear it, the new grade replaces it.
+- A subject with no grade, or a grade that is no longer in the scale, is left out and counted as `pending`.
+- Non-credit subjects (0 credits) never affect the result and are never pending.
+- `credits` is the number of credits behind the result. In `cgpa`, `credits` and `pending` are totals across semesters.
+- With no graded credits the value is empty (`null`), not 0.
+- A semester entered by hand (SGPA and credits) replaces that semester's subjects in the CGPA.
+- Hidden subjects still count. Your own trackers never do.
+
+## Attendance
+
+Every class counts as attended unless you mark it missed or cancelled. A cancelled class was not held. A missed class was held and not attended.
+
+### Which classes count
+
+- Weekly classes count from their first date or the semester start, whichever is later, until the earliest of the repeat end, the semester end and now.
+- Today's class counts once it has ended. Without an end time, once it has started. Without any time, from tomorrow.
+- A one-off extra class counts on its date, if that is inside the semester.
+- A semester with no start date counts from the class's first date.
+- Two slots on the same day are two classes.
+- A mark on a date with no class is ignored.
+- Dates and times are those on your device.
+
+### What you see
+
+- `percent` = attended / held, to 1 decimal. Empty before the first class.
+- `canMiss`: how many upcoming classes you can miss and stay at or above the target.
+- `mustAttend`: how many in a row you need to get back to the target. 0 if you are there already, empty if it can no longer be reached (a 100% target after a miss).
+
+`canMiss` and `mustAttend` are worked out from the counts, never from the rounded percentage. For 1499 of 1999 the screen says 75%, but the true figure is 74.99%, so you still need 1 class. A target can have up to 2 decimals. A target of 0 means no requirement, and both numbers are 0.
+
+### Examples (target 75%)
+
+34 of 40 attended is 85%. Missing k more keeps you at or above 75% while 34 / (40 + k) >= 0.75, so k <= 5.33: you can miss 5.
+
+12 of 20 attended is 60%. Attending n more gets you there when (12 + n) / (20 + n) >= 0.75, so n >= 12: you must attend 12.
+
+A Monday and Wednesday class, semester starting Monday 7 December, read at noon on Wednesday 30 December: Mondays 7, 14, 21, 28 and Wednesdays 9, 16, 23, 30 make 8. Mark one cancelled and one missed: 7 held, 6 attended, 85.7%. You can miss 1, because 6 / 8 is exactly 75%.
