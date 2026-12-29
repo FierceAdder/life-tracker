@@ -62,9 +62,14 @@ export const DEFAULT_PROFILE: Profile = {
   googleCalendars: [],
 }
 
+// Not crypto.randomUUID: browsers offer that only on https or localhost, so it fails on a phone opening the dev server over Wi-Fi.
+export function newId(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
+}
+
 export function newItem(patch: Partial<Item> & Pick<Item, 'module' | 'kind' | 'title'>): Item {
   return {
-    id: crypto.randomUUID(), areaId: null, date: null, endDate: null, time: null, endTime: null,
+    id: newId(), areaId: null, date: null, endDate: null, time: null, endTime: null,
     repeat: null, done: false, place: '', url: '', note: '', progress: null, source: 'user',
     ...patch,
   }
