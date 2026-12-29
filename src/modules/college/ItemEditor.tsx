@@ -1,8 +1,10 @@
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { useStore } from '../../data/StoreContext'
+import { flushSync } from 'react-dom'
+import { useLatestData, useStore } from '../../data/StoreContext'
 import type { Item, ItemKind } from '../../data/types'
 import { formatDay, formatTime, toDateStr } from '../../lib/dates'
 import { Button, Field, Sheet, useToast } from '../../ui'
+import { focusFirstInvalid } from './parts'
 import './college.css'
 
 type Name = 'days' | 'date' | 'endDate' | 'time' | 'endTime' | 'until' | 'place' | 'link' | 'note' | 'progress'
@@ -71,12 +73,19 @@ function GoogleItem({ item, onClose }: Props) {
 
 function Editor({ item, onClose }: Props) {
   const store = useStore()
+  const latest = useLatestData()
   const toast = useToast()
   const fields = FIELDS[item.kind]
   // Decided once: saving makes a new item exist while the sheet is still closing.
   const [isNew] = useState(() => !store.data.items.some(i => i.id === item.id))
   const hasSubject = item.module === 'college' && ['assignment', 'exam', 'resource', 'class'].includes(item.kind)
   const needsSubject = item.kind === 'class' || item.kind === 'resource'
+  // A new weekly class ends with its subject's semester, not never. Blank when that date is unset or past.
+  const semesterEnd = (areaId: string) => {
+    const number = store.data.areas.find(a => a.id === areaId)?.subject?.semester
+    const end = store.data.profile.semesters.find(s => s.number === number)?.end
+    return isNew && item.kind === 'class' && end && end >= (item.date ?? toDateStr(new Date())) ? end : ''
+  }
   const [initial] = useState(() => ({
     areaId: item.areaId ?? '',
     title: item.title,
@@ -85,7 +94,7 @@ function Editor({ item, onClose }: Props) {
     time: toClock(item.time),
     endTime: toClock(item.endTime),
     days: item.repeat?.days ?? [],
-    until: item.repeat?.until ?? '',
+    until: item.repeat?.until ?? semesterEnd(item.areaId ?? ''),
     place: item.place,
     link: item.url,
     note: item.note,
@@ -138,6 +147,10 @@ function Editor({ item, onClose }: Props) {
     return found
   }
 
+  // Picking a subject moves the default Last day with it, but never a day the person chose.
+  const pickSubject = (areaId: string) =>
+    setForm(f => ({ ...f, areaId, until: f.until === semesterEnd(f.areaId) ? semesterEnd(areaId) : f.until }))
+
   function build(): Item {
     const next: Item = { ...item, title: form.title.trim() }
     if (hasSubject) next.areaId = form.areaId || null
@@ -162,9 +175,14 @@ function Editor({ item, onClose }: Props) {
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (busy.current) return
+    const form = e.currentTarget as HTMLElement
     const found = validate()
-    setErrors(found)
-    if (Object.keys(found).length) return
+    // A half-typed date, time or number reads as empty, which would silently delete the saved one.
+    for (const input of form.querySelectorAll('input')) {
+      if (input.validity.badInput) found[input.name as keyof typeof found] = `Enter ${input.type === 'number' ? 'a number' : `the whole ${input.type}`}`
+    }
+    flushSync(() => setErrors(found))
+    if (Object.keys(found).length) return focusFirstInvalid(form)
     busy.current = true
     try {
       await store.save('items', build())
@@ -189,6 +207,9 @@ function Editor({ item, onClose }: Props) {
     }
     onClose()
     toast(`Deleted ${saved.title}`, () => {
+      if (saved.areaId && !latest.current.areas.some(a => a.id === saved.areaId)) {
+        return toast('Its subject was deleted, so it cannot come back.')
+      }
       // The item first: a log cannot exist without it.
       store.save('items', saved)
         .then(() => Promise.all(logs.map(l => store.save('logs', l))))
@@ -197,7 +218,7 @@ function Editor({ item, onClose }: Props) {
   }
 
   const field = (key: Exclude<keyof typeof initial, 'days'>, label: string, type = 'text', extra = {}) => (
-    <Field label={label} type={type} value={form[key]} error={errors[key]} onChange={e => set(key, e.target.value)} {...extra} />
+    <Field label={label} type={type} name={key} value={form[key]} error={errors[key]} onChange={e => set(key, e.target.value)} {...extra} />
   )
   const pair = (children: ReactNode) => <div className="college-pair">{children}</div>
   const kind = item.kind === 'quest' ? 'side quest' : item.kind
@@ -209,7 +230,7 @@ function Editor({ item, onClose }: Props) {
         {hasSubject && (
           <div className="field">
             <label htmlFor={subjectId}>Subject</label>
-            <select id={subjectId} className="input" value={form.areaId} onChange={e => set('areaId', e.target.value)}
+            <select id={subjectId} className="input" value={form.areaId} onChange={e => pickSubject(e.target.value)}
               aria-invalid={errors.areaId ? true : undefined} aria-describedby={errors.areaId ? `${subjectId}-error` : undefined}>
               <option value="">{needsSubject ? 'Pick a subject' : 'No subject'}</option>
               {subjects.map(a => <option key={a.id} value={a.id}>{a.subject?.code ? `${a.subject.code} ${a.name}` : a.name}</option>)}
@@ -223,7 +244,7 @@ function Editor({ item, onClose }: Props) {
             {/* Monday first; 0 is Sunday. */}
             {[1, 2, 3, 4, 5, 6, 0].map(day => (
               <label key={day}>
-                <input type="checkbox" aria-label={DAYS[day]} checked={form.days.includes(day)}
+                <input type="checkbox" aria-label={DAYS[day]} aria-invalid={errors.days ? true : undefined} checked={form.days.includes(day)}
                   onChange={e => set('days', e.target.checked ? [...form.days, day] : form.days.filter(d => d !== day))} />
                 <span aria-hidden="true">{DAYS[day].slice(0, 3)}</span>
               </label>

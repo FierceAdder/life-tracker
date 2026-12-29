@@ -26,7 +26,7 @@ On a laptop each day shows up to 3 items, then `+N`, and the chosen day is liste
 ## Pressing things
 
 - An item opens the editor. Google items are read-only there.
-- A weekly class offers "Cancel this class" or "Restore" for that date only, and "Edit all".
+- A weekly class opens the same sheet as on the College page: "Cancel this class" or "Restore this class" for that date only, and "Edit all classes".
 - An empty hour starts a new item with that date and time, through quick add. A day's name (or its Add button) starts one on that day; in a laptop month, so does pressing an empty day. By keyboard, use these and set the time in quick add.
 
 ## Files and tests

@@ -4,7 +4,6 @@
 .cal-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
 .cal-controls { display: flex; flex-wrap: wrap; gap: var(--s3); }
 .cal-switch { display: inline-flex; gap: var(--s1); }
-.cal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s3); margin-top: var(--s4); }
 .cal-empty { color: var(--dim); font-size: var(--t-s); }
 
 /* one entry, in the hours, the strip and the month */

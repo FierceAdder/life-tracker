@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
@@ -26,8 +26,10 @@ let store: Store
 
 const empty = (): Data => ({ profile: structuredClone(DEFAULT_PROFILE), items: [], areas: [], logs: [], routines: [], workouts: [] })
 
-function App({ data, path, editing }: { data: Data; path: string; editing?: Item }) {
-  const memory = useMemoryStore(data)
+type Wrap = (real: Store) => Store
+function App({ data, path, editing, wrap }: { data: Data; path: string; editing?: Item; wrap?: Wrap }) {
+  const real = useMemoryStore(data)
+  const memory = wrap ? wrap(real) : real
   store = memory
   const [item, setItem] = useState(editing)
   return (
@@ -45,8 +47,8 @@ function App({ data, path, editing }: { data: Data; path: string; editing?: Item
   )
 }
 
-function show(path = '/m/college', data = sampleData(TODAY), editing?: Item) {
-  render(<App data={data} path={path} editing={editing} />)
+function show(path = '/m/college', data = sampleData(TODAY), editing?: Item, wrap?: Wrap) {
+  render(<App data={data} path={path} editing={editing} wrap={wrap} />)
   return userEvent.setup()
 }
 
@@ -314,5 +316,135 @@ describe('subject picker and adding from the College page', () => {
   it('has no picker outside college', () => {
     show('/m/college', sampleData(TODAY), newItem({ module: 'events', kind: 'event', title: '' }))
     expect(screen.queryByLabelText('Subject')).not.toBeInTheDocument()
+  })
+})
+
+describe('review fixes', () => {
+  // A new person with no subjects, confirming one typed class.
+  async function typeTimetable(wrap?: Wrap) {
+    const user = show('/m/college', empty(), undefined, wrap)
+    await user.click(button('Type it in'))
+    await user.click(button('Add a class on Tuesday'))
+    const tuesday = within(screen.getByRole('group', { name: 'Tuesday' }))
+    await user.type(tuesday.getByLabelText('Subject'), 'Pretend Physics')
+    fireEvent.change(tuesday.getByLabelText('Start'), { target: { value: '09:00' } })
+    fireEvent.change(tuesday.getByLabelText('End'), { target: { value: '09:55' } })
+    fireEvent.change(screen.getByLabelText('Semester starts'), { target: { value: '2027-01-04' } })
+    fireEvent.change(screen.getByLabelText('Semester ends'), { target: { value: '2027-05-07' } })
+    await user.click(button('Confirm'))
+    return user
+  }
+
+  it('says the timetable was saved to a person who had no subjects', async () => {
+    await typeTimetable()
+    expect(await screen.findByRole('heading', { name: 'Timetable saved' })).toBeInTheDocument()
+  })
+
+  it('keeps the draft when a new person\'s classes fail to save, and Confirm finishes without copies', async () => {
+    let fail = true
+    const user = await typeTimetable(real => ({
+      ...real,
+      async save(c, row) {
+        if (c === 'items' && fail) { fail = false; throw new Error('offline') }
+        await real.save(c, row)
+      },
+    }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not everything was saved')
+    expect(within(screen.getByRole('group', { name: 'Tuesday' })).getByLabelText('Subject')).toHaveValue('Pretend Physics')
+    await user.click(button('Confirm'))
+    expect(await screen.findByRole('heading', { name: 'Timetable saved' })).toBeInTheDocument()
+    expect(store.data.areas).toHaveLength(1)
+    expect(store.data.items).toHaveLength(1)
+  })
+
+  const assignment = (data: Data) => data.items.find(i => i.title === 'DBMS ER diagram')!
+  const halfTyped = (input: HTMLElement) => Object.defineProperty(input, 'validity', { value: { badInput: true } })
+
+  it.each([['Due date', 'Enter the whole date'], ['Time', 'Enter the whole time']])('does not save over a half-typed %s', async (label, message) => {
+    const data = sampleData(TODAY)
+    const item = assignment(data)
+    const user = show('/m/college', data, item)
+    const sheet = within(screen.getByRole('dialog'))
+    halfTyped(sheet.getByLabelText(label))
+    await user.click(sheet.getByRole('button', { name: 'Save' }))
+    expect(sheet.getByText(message)).toBeInTheDocument()
+    expect(sheet.getByLabelText(label)).toHaveFocus()
+    expect(store.data.items.find(i => i.id === item.id)).toEqual(item)
+  })
+
+  it('says so when a subject could not be deleted', async () => {
+    const user = show('/subject/dbms', sampleData(TODAY), undefined, real => ({
+      ...real,
+      // like the synced store: gone at once, then back when the server cannot be reached
+      async remove(c, id) {
+        const before = real.data.areas.find(a => a.id === id)!
+        await real.remove(c, id)
+        await new Promise(done => setTimeout(done, 20))
+        await real.save('areas', before)
+        throw new Error('offline')
+      },
+    }))
+    const name = store.data.areas.find(a => a.id === 'dbms')!.name
+    await user.click(button('Delete subject'))
+    await user.click(button(`Delete ${name}`))
+    expect(screen.queryByText('This subject does not exist')).not.toBeInTheDocument()
+    expect(await screen.findByText(`Could not delete ${name}. Check your connection.`)).toBeInTheDocument()
+  })
+
+  const withTerm = () => {
+    const data = sampleData(TODAY)
+    data.profile.semesters = [{ number: data.profile.currentSemester, start: '2026-12-01', end: '2027-04-30', manual: null }]
+    return data
+  }
+
+  it('gives a new weekly class the semester end as its last day, which can be changed', async () => {
+    const user = show('/subject/dbms', withTerm())
+    await user.click(button('Add class'))
+    expect(screen.getByLabelText('Last day')).toHaveValue('2027-04-30')
+    await user.click(screen.getByRole('checkbox', { name: 'Monday' }))
+    await user.click(button('Save'))
+    expect(store.data.items.at(-1)!.repeat).toEqual({ days: [1], until: '2027-04-30' })
+  })
+
+  it('points a failed subject form at its first bad field', async () => {
+    const user = show('/m/college', empty())
+    await user.click(button('Add a subject'))
+    await user.type(screen.getByLabelText('Name'), 'Compilers')
+    await user.click(button('Save'))
+    expect(screen.getByLabelText('Credits')).toHaveFocus()
+  })
+
+  it('points a failed item form at its first bad field', async () => {
+    const user = show('/subject/dbms')
+    await user.click(button('Add class'))
+    await user.click(button('Save'))
+    expect(screen.getByRole('checkbox', { name: 'Monday' })).toHaveFocus()
+    expect(screen.getByRole('checkbox', { name: 'Monday' })).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('undoing Done changes only done, and never revives a deleted item', async () => {
+    const user = show()
+    const item = () => store.data.items.find(i => i.title === 'DBMS ER diagram')
+    await user.click(screen.getByRole('checkbox', { name: /DBMS ER diagram/ }))
+    const { id } = item()!
+    await act(() => store.save('items', { ...item()!, note: 'changed since' }))
+    await user.click(button('Undo'))
+    expect(item()).toMatchObject({ done: false, note: 'changed since' })
+
+    await user.click(screen.getByRole('checkbox', { name: /DBMS ER diagram/ }))
+    await act(() => store.remove('items', id))
+    await user.click(button('Undo'))
+    expect(item()).toBeUndefined()
+  })
+
+  it('does not bring an item back under a deleted subject', async () => {
+    const data = sampleData(TODAY)
+    const item = assignment(data)
+    const user = show('/m/college', data, item)
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    await act(() => store.remove('areas', item.areaId!))
+    await user.click(button('Undo'))
+    expect(store.data.items.find(i => i.id === item.id)).toBeUndefined()
+    expect(screen.getByText('Its subject was deleted, so it cannot come back.')).toBeInTheDocument()
   })
 })

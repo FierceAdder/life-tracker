@@ -3,10 +3,11 @@ import { useSearchParams } from 'react-router'
 import { useStore } from '../../data/StoreContext'
 import { useVisibleItems } from '../../data/selectors'
 import type { DateStr, Item } from '../../data/types'
-import { addDays, daysBetween, formatTime, toDateStr, weekday } from '../../lib/dates'
+import { addDays, daysBetween, toDateStr, weekday } from '../../lib/dates'
 import { occurrences, type Occurrence } from '../../lib/occurrences'
 import ItemEditor from '../../modules/college/ItemEditor'
-import { Button, Panel, Sheet, useToast } from '../../ui'
+import { ClassSheet } from '../../modules/college/parts'
+import { Button, Panel } from '../../ui'
 import { longDay } from './items'
 import Month from './Month'
 import Week from './Week'
@@ -84,45 +85,8 @@ export default function CalendarPage() {
           ? <Month days={days} day={day} entries={entries} onDay={go} onOpen={open} />
           : <Week days={days} entries={entries} onOpen={open} />}
       </Panel>
-      {lesson && <Lesson entry={lesson} onClose={() => setLesson(null)} onEdit={() => { setEditing(lesson.item); setLesson(null) }} />}
+      {lesson && <ClassSheet occurrence={lesson} onClose={() => setLesson(null)} onEdit={setEditing} />}
       {editing && <ItemEditor item={editing} onClose={() => setEditing(null)} />}
     </div>
-  )
-}
-
-// Like CancelClass on the college screens, but its button says which thing is being cancelled.
-function Lesson({ entry: { item, date, status }, onClose, onEdit }: { entry: Occurrence; onClose: () => void; onEdit: () => void }) {
-  const store = useStore()
-  const toast = useToast()
-  const id = `${item.id}:${date}`
-  const cancelled = status === 'cancelled'
-
-  const flip = () => {
-    const before = store.data.logs.find(l => l.id === id)
-    const failed = () => toast('Could not save. Check your connection.')
-    onClose()
-    if (cancelled) {
-      store.remove('logs', id).catch(failed)
-      return
-    }
-    store.save('logs', { id, itemId: item.id, date, status: 'cancelled' }).then(
-      () => toast(`Cancelled ${item.title} on ${longDay(date)}`, () => {
-        // Attendance may already have marked this day: put that back rather than dropping it.
-        ;(before ? store.save('logs', before) : store.remove('logs', id)).catch(failed)
-      }),
-      failed,
-    )
-  }
-
-  return (
-    <Sheet open onClose={onClose} title={item.title}>
-      <p>{longDay(date)}{item.time !== null && `, ${formatTime(item.time)}`}{item.endTime !== null && ` to ${formatTime(item.endTime)}`}</p>
-      {item.place && <p>{item.place}</p>}
-      {cancelled && <p>Cancelled for this day.</p>}
-      <div className="cal-actions">
-        <Button onClick={onEdit}>Edit all</Button>
-        <Button variant="solid" onClick={flip}>{cancelled ? 'Restore' : 'Cancel this class'}</Button>
-      </div>
-    </Sheet>
   )
 }

@@ -34,6 +34,8 @@ function readCache(userId: string): Data | undefined {
   }
 }
 
+export const hasCachedData = (userId: string) => !!readCache(userId)
+
 queries.getQueryCache().subscribe(event => {
   if (event.type !== 'updated' || event.action.type !== 'success') return
   const key = CACHE + event.query.queryKey[1]
@@ -81,8 +83,11 @@ const subscribeOnline = (changed: () => void) => {
   }
 }
 
-/** The synced store for a signed-in person. Only call it when `supabase` is not null. */
-export function useSupabaseStore(userId: string): Store {
+/**
+ * The synced store for a signed-in person. Only call it when `supabase` is not null.
+ * `signedIn` false means the sign-in cannot be refreshed right now: the saved data shows, read-only.
+ */
+export function useSupabaseStore(userId: string, signedIn = true): Store {
   if (!supabase) throw new Error('useSupabaseStore needs VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY')
   const db = supabase
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine)
@@ -148,11 +153,14 @@ export function useSupabaseStore(userId: string): Store {
   }, [db, userId])
 
   useEffect(() => {
+    // Without a sign-in the server would only refuse. This runs again, and reloads, once it is back.
+    if (!signedIn) return
     const refresh = () => void queries.invalidateQueries({ queryKey: ['records', userId] })
     const channel = db.channel(`records:${userId}`, { config: { private: true } })
       .on('broadcast', { event: 'change' }, refresh)
       // also on joining and rejoining, to catch what changed while not listening
       .subscribe(status => { if (status === 'SUBSCRIBED') refresh() })
+    refresh()
     window.addEventListener('focus', refresh)
     window.addEventListener('online', refresh)
     return () => {
@@ -160,13 +168,16 @@ export function useSupabaseStore(userId: string): Store {
       window.removeEventListener('online', refresh)
       void db.removeChannel(channel)
     }
-  }, [db, userId])
+  }, [db, userId, signedIn])
 
   const data = useMemo(
     () => pending.filter(e => e.userId === userId).reduce((d, e) => e.change(d), query.data ?? emptyData()),
     [query.data, pending, userId],
   )
-  const status = !online || query.isError ? 'offline' : query.data ? 'ready' : 'loading'
+  const status = !signedIn || !online || query.isError ? 'offline' : query.data ? 'ready' : 'loading'
 
-  return useMemo(() => ({ status, data, ...actions }), [status, data, actions])
+  return useMemo(() => {
+    const refuse = () => Promise.reject(new Error(NOT_SAVED))
+    return { status, data, ...(signedIn ? actions : { save: refuse, remove: refuse, saveProfile: refuse }) }
+  }, [status, data, actions, signedIn])
 }

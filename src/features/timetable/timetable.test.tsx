@@ -170,3 +170,12 @@ test('a phone over Wi-Fi is told reading works on the laptop, and can still type
   expect(screen.queryByLabelText('Photo or PDF of your timetable')).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Type it in' })).toBeInTheDocument()
 })
+
+test('a row problem is tied to the field it is about', async () => {
+  await open()
+  const monday = within(screen.getByRole('group', { name: 'Monday' }))
+  fireEvent.change(monday.getByLabelText('End'), { target: { value: '08:00' } })
+  expect(monday.getByLabelText('End')).toHaveAttribute('aria-invalid', 'true')
+  expect(monday.getByLabelText('End')).toHaveAccessibleDescription('Ends before it starts.')
+  expect(monday.getByLabelText('Start')).not.toHaveAttribute('aria-invalid')
+})

@@ -67,19 +67,7 @@ export default function CollegePage() {
     <div className="college-page">
       <h1>College</h1>
 
-      {!subjects.length ? (
-        <>
-          <p className="college-intro">Start with your subjects. Upload your timetable, or add one yourself.</p>
-          <div className="college-columns">
-            <TimetableUpload />
-            <Panel title="One at a time">
-              <p className="college-dim">Name, semester and credits are all it needs.</p>
-              <Button type="button" variant="solid" className="college-start" onClick={() => setAdding(true)}>Add a subject</Button>
-            </Panel>
-          </div>
-          {due.length > 0 && duePanel}
-        </>
-      ) : (
+      {subjects.length ? (
         <>
           {duePanel}
 
@@ -129,9 +117,20 @@ export default function CollegePage() {
           </Panel>
 
           <Grades />
-          <TimetableUpload />
         </>
-      )}
+      ) : <p className="college-intro">Start with your subjects. Upload your timetable, or add one yourself.</p>}
+
+      {/* One upload in one place: the first subject it saves must not replace it and lose the draft. */}
+      <div className={subjects.length ? undefined : 'college-columns'}>
+        <TimetableUpload />
+        {!subjects.length && (
+          <Panel title="One at a time">
+            <p className="college-dim">Name, semester and credits are all it needs.</p>
+            <Button type="button" variant="solid" className="college-start" onClick={() => setAdding(true)}>Add a subject</Button>
+          </Panel>
+        )}
+      </div>
+      {!subjects.length && due.length > 0 && duePanel}
 
       {adding && <SubjectSheet onClose={() => setAdding(false)} />}
       {picked && <ClassSheet occurrence={picked} onClose={() => setPicked(null)} onEdit={setEditing} />}

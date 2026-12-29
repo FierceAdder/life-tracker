@@ -5,7 +5,7 @@ import { useStore } from '../../data/StoreContext'
 import { newItem, type Area, type Item, type ItemKind } from '../../data/types'
 import { addDays, formatDay, formatTime, minutesOf, toDateStr } from '../../lib/dates'
 import { endMinute, occurrences, type Occurrence } from '../../lib/occurrences'
-import { Button, Panel, Row, Sheet } from '../../ui'
+import { Button, Panel, Row, Sheet, useToast } from '../../ui'
 import Attendance from './Attendance'
 import ItemEditor, { cleanUrl } from './ItemEditor'
 import { bySoonest, ClassSheet, DueRow, isPast, SubjectSheet } from './parts'
@@ -34,10 +34,10 @@ export default function SubjectPage() {
 function Subject({ area }: { area: Area }) {
   const store = useStore()
   const navigate = useNavigate()
+  const toast = useToast()
   const items = useVisibleItems().filter(i => i.areaId === area.id)
   const [editing, setEditing] = useState<Item | null>(null)
   const [sheet, setSheet] = useState<'edit' | 'delete' | null>(null)
-  const [failed, setFailed] = useState('')
   const [picked, setPicked] = useState<Occurrence | null>(null)
   const now = new Date()
   const today = toDateStr(now)
@@ -79,13 +79,10 @@ function Subject({ area }: { area: Area }) {
     ? `Its ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]} ${doomed.length === 1 ? 'goes' : 'go'} too.`
     : 'It has nothing in it yet.'
 
-  async function destroy() {
-    try {
-      await store.remove('areas', area.id)
-      navigate('/m/college')
-    } catch {
-      setFailed('Could not delete. Check your connection and try again.')
-    }
+  // Leaving first: the subject goes from the screen at once, and only a toast outlives this page if it comes back.
+  function destroy() {
+    navigate('/m/college')
+    store.remove('areas', area.id).catch(() => toast(`Could not delete ${area.name}. Check your connection.`))
   }
 
   return (
@@ -99,7 +96,7 @@ function Subject({ area }: { area: Area }) {
         </p>
         <div className="college-head-actions">
           <Button type="button" onClick={() => setSheet('edit')}>Edit subject</Button>
-          <Button type="button" variant="danger" onClick={() => { setFailed(''); setSheet('delete') }}>Delete subject</Button>
+          <Button type="button" variant="danger" onClick={() => setSheet('delete')}>Delete subject</Button>
         </div>
       </header>
 
@@ -183,7 +180,6 @@ function Subject({ area }: { area: Area }) {
       {sheet === 'edit' && <SubjectSheet subject={area} onClose={() => setSheet(null)} />}
       <Sheet open={sheet === 'delete'} onClose={() => setSheet(null)} title={`Delete ${area.name}?`}>
         <p>{warning} This cannot be undone.</p>
-        {failed && <p className="field-error" role="alert">{failed}</p>}
         <div className="college-actions">
           <Button type="button" autoFocus onClick={() => setSheet(null)}>Keep it</Button>
           <Button type="button" variant="danger" onClick={destroy}>Delete {area.name}</Button>

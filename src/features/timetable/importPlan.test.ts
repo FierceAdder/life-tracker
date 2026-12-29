@@ -76,3 +76,21 @@ test('a class you set up on several days only changes on the day that differs', 
   const after = apply(both, planImport([row('XY11', 3, 540, { place: 'CD-4' })], subjects, both, semester))
   expect(after.items.map(i => [i.repeat!.days, i.place, i.date])).toEqual([[[1], 'AB-12', '2027-01-11'], [[3], 'CD-4', '2027-01-06']])
 })
+
+test('two lab batches at the same time stay two classes, also on a second import', () => {
+  const rows = [row('XY11', 1, 665, { place: 'Lab 1' }), row('XY11', 1, 665, { place: 'Lab 2' })]
+  const data = apply(empty, planImport(rows, subjects, empty, semester))
+  expect(data.items.map(i => i.place)).toEqual(['Lab 1', 'Lab 2'])
+  expect(planImport([...rows].reverse(), subjects, data, semester).items).toEqual([])
+  // One batch moves rooms: only that class changes.
+  const moved = planImport([row('XY11', 1, 665, { place: 'Lab 3' }), rows[0]], subjects, data, semester)
+  expect(moved.items.map(i => [i.id, i.place])).toEqual([[data.items[1].id, 'Lab 3']])
+})
+
+test('a new semester end moves the classes that carried the old one, not those ended early', () => {
+  const first = apply(empty, planImport([row('XY11', 1, 540), row('XY11', 3, 540)], subjects, empty, semester))
+  first.profile = { ...first.profile, semesters: [semester] }
+  first.items[1] = { ...first.items[1], repeat: { days: [3], until: '2027-03-01' } }
+  const plan = planImport([], [], first, { ...semester, end: '2027-05-21' })
+  expect(plan.items.map(i => [i.id, i.repeat!.until])).toEqual([[first.items[0].id, '2027-05-21']])
+})

@@ -1,11 +1,11 @@
-import type { Session } from '@supabase/supabase-js'
+import { isAuthRetryableFetchError, type User } from '@supabase/supabase-js'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router'
 import { useMemoryStore } from '../data/memoryStore'
 import { sampleData } from '../data/sample'
 import { StoreProvider, useStore } from '../data/StoreContext'
-import { supabase } from '../data/supabaseClient'
-import { useSupabaseStore } from '../data/supabaseStore'
+import { storedUser, supabase } from '../data/supabaseClient'
+import { hasCachedData, useSupabaseStore } from '../data/supabaseStore'
 import type { ModuleId, Profile } from '../data/types'
 import CalendarPage from '../features/calendar/CalendarPage'
 import { toDateStr } from '../lib/dates'
@@ -61,21 +61,46 @@ function Demo() {
   )
 }
 
+// Who is using the app. `signedIn` is false when the sign-in has expired and the server cannot be
+// reached to renew it: their saved data shows read-only. supabase-js keeps trying by itself.
+type Who = { user: User; signedIn: boolean }
+
+function savedWho(): Who | null {
+  const user = storedUser()
+  return user && hasCachedData(user.id) ? { user, signedIn: false } : null
+}
+
 // undefined while the saved session is being read, null when signed out.
 function useSession() {
-  const [session, setSession] = useState<Session | null | undefined>(supabase ? undefined : null)
+  const [who, setWho] = useState<Who | null | undefined>(() => {
+    if (!supabase) return null
+    // With no connection at all, do not wait for supabase-js to give up (about half a minute).
+    return (!navigator.onLine && savedWho()) || undefined
+  })
   useEffect(() => {
-    const listening = supabase?.auth.onAuthStateChange((_event, next) => setSession(next))
+    let latest = 0
+    const listening = supabase?.auth.onAuthStateChange((event, session) => {
+      const mine = ++latest
+      if (session) return setWho({ user: session.user, signedIn: true })
+      if (event !== 'INITIAL_SESSION' || !savedWho()) return setWho(null)
+      // No session at start also means "could not refresh". Only the error tells the two apart.
+      void supabase!.auth.getSession().then(({ data, error }) => {
+        if (mine !== latest) return
+        if (data.session) setWho({ user: data.session.user, signedIn: true })
+        else setWho(isAuthRetryableFetchError(error) ? savedWho() : null)
+      })
+    })
     return () => listening?.data.subscription.unsubscribe()
   }, [])
-  return session
+  return who
 }
 
 function SignedInApp() {
-  const session = useSession()
+  const who = useSession()
   const navigate = useNavigate()
-  if (session === undefined) return <Loading />
-  if (!session) return <SignIn />
+  if (who === undefined) return <Loading />
+  if (!who) return <SignIn />
+  const { user, signedIn } = who
 
   const signOut = async () => {
     // 'local' signs this device out even with no connection; the synced store then clears its cache.
@@ -83,7 +108,7 @@ function SignedInApp() {
     navigate('/')
   }
   const account: Account = {
-    email: session.user.email ?? '',
+    email: user.email ?? '',
     signOut,
     async deleteAccount() {
       const { error } = await supabase!.functions.invoke('delete-account')
@@ -93,14 +118,14 @@ function SignedInApp() {
   }
   // Keyed, so that nothing from one account can show in another.
   return (
-    <AccountContext key={session.user.id} value={account}>
-      <SyncedApp userId={session.user.id} suggestedName={String(session.user.user_metadata.full_name ?? '')} />
+    <AccountContext key={user.id} value={account}>
+      <SyncedApp userId={user.id} signedIn={signedIn} suggestedName={String(user.user_metadata.full_name ?? '')} />
     </AccountContext>
   )
 }
 
-function SyncedApp({ userId, suggestedName }: { userId: string; suggestedName: string }) {
-  const store = useSupabaseStore(userId)
+function SyncedApp({ userId, signedIn, suggestedName }: { userId: string; signedIn: boolean; suggestedName: string }) {
+  const store = useSupabaseStore(userId, signedIn)
   return (
     <StoreProvider store={store}>
       <Gate suggestedName={suggestedName} />

@@ -28,6 +28,7 @@ One table, `records`: `user_id`, `id`, `kind`, `data`, `updated_at`.
 - `saveProfile` first reads the profile on the server and lays the change over it, so an old copy on one device does not undo changes made on another. (Two saves at the very same moment can still overwrite each other.)
 - Other devices reload within seconds. They also reload when the window gets focus or the connection returns. The database sends an empty "something changed" message on a private channel per person. The realtime publication is not used, because it would send other people's ids on every delete.
 - Offline: the last loaded data stays, `status` is `offline`, and saves reject straight away. Nothing is queued to send later.
+- Offline with an expired sign-in: if supabase-js cannot reach the server to renew it, the saved copy of that same person shows, read-only, and normal use comes back by itself once the server answers. With no connection at all it shows at once; with a connection but an unreachable server, after about half a minute. Signing out, or a session the server rejects, shows the sign-in screen as usual.
 - A load that fails is never shown as an empty account: `status` is `loading` or `offline`, and saves reject until data has loaded.
 - Loaded rows come in id order, which is random. A screen that needs an order must sort.
 
@@ -59,7 +60,8 @@ Google sign-in needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, wi
 | `supabase/migrations/0002_google_connections.sql` | Google Calendar tokens, server only (see [Google Calendar](google-calendar.md)) |
 | `supabase/config.toml` | Local services and sign-in settings |
 | `src/data/supabaseStore.tsx` | The synced store |
-| `src/data/supabaseClient.ts` | The client, or `null` |
+| `src/data/supabaseClient.ts` | The client, or `null`, and who the stored sign-in belongs to |
+| `src/app/App.tsx` | Which person to show, and whether read-only (`src/app/offline.test.tsx`) |
 | `src/data/supabase.integration.test.ts` | Privacy and sync tests against the local database |
 
 ```sh

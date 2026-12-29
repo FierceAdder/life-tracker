@@ -1,8 +1,10 @@
-import { useRef, useState, type FormEvent } from 'react'
-import { useStore } from '../../data/StoreContext'
+import { useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
+import { useLatestData, useStore } from '../../data/StoreContext'
 import type { Area, Semester } from '../../data/types'
 import { cgpa, sgpa } from '../../lib/grades'
 import { Button, Field, Panel, Sheet, useToast } from '../../ui'
+import { focusFirstInvalid } from './parts'
 import './college-marks.css'
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -33,8 +35,7 @@ export default function Grades() {
   const { gradeScale: scale, semesters, currentSemester: current } = profile
   const [adding, setAdding] = useState(false)
   // Undo runs later, so it must build on the semesters as they are then.
-  const latest = useRef(semesters)
-  latest.current = semesters
+  const latest = useLatestData()
 
   const subjects = areas.filter(a => a.module === 'college' && a.subject)
   const of = (number: number) => subjects.filter(a => a.subject!.semester === number)
@@ -52,9 +53,12 @@ export default function Grades() {
     }
   }
 
+  const saveManual = (number: number, manual: Semester['manual']) =>
+    store.saveProfile({ semesters: withSemester(latest.current.profile.semesters, number, { manual }) })
+
   async function setManual(number: number, manual: Semester['manual']) {
     try {
-      await store.saveProfile({ semesters: withSemester(latest.current, number, { manual }) })
+      await saveManual(number, manual)
       return true
     } catch {
       toast('Could not save the semester. Try again.')
@@ -133,24 +137,26 @@ export default function Grades() {
           max={Math.max(...scale.map(g => g.points))}
           current={current}
           taken={semesters.filter(s => s.manual).map(s => s.number)}
-          onAdd={async (number, manual) => { if (await setManual(number, manual)) setAdding(false) }}
+          // A failure shows in the sheet: a toast would be behind it.
+          onAdd={async (number, manual) => { await saveManual(number, manual); setAdding(false) }}
         />
       </Sheet>
     </div>
   )
 }
 
-type PastProps = { max: number; current: number; taken: number[]; onAdd: (number: number, manual: { sgpa: number; credits: number }) => void }
+type PastProps = { max: number; current: number; taken: number[]; onAdd: (number: number, manual: { sgpa: number; credits: number }) => Promise<void> }
 
 function PastSemester({ max, current, taken, onAdd }: PastProps) {
   const [draft, setDraft] = useState({ number: '', sgpa: '', credits: '' })
   const [errors, setErrors] = useState<Partial<typeof draft>>({})
+  const [failed, setFailed] = useState(false)
   const field = (key: keyof typeof draft) => ({
     value: draft[key], error: errors[key], autoComplete: 'off',
     onChange: (e: { target: { value: string } }) => setDraft({ ...draft, [key]: e.target.value }),
   })
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const number = Number(draft.number)
     const found: Partial<typeof draft> = {}
@@ -159,8 +165,14 @@ function PastSemester({ max, current, taken, onAdd }: PastProps) {
     else if (taken.includes(number)) found.number = `Semester ${number} is already entered by hand.`
     if (!DECIMAL.test(draft.sgpa.trim()) || Number(draft.sgpa) > max) found.sgpa = `Enter an SGPA from 0 to ${max}, with up to 2 decimals.`
     if (!(Number(draft.credits) > 0 && Number.isFinite(Number(draft.credits)))) found.credits = 'Enter credits above 0.'
-    setErrors(found)
-    if (!Object.keys(found).length) onAdd(number, { sgpa: Number(draft.sgpa), credits: Number(draft.credits) })
+    const form = e.currentTarget
+    flushSync(() => { setErrors(found); setFailed(false) })
+    if (Object.keys(found).length) return focusFirstInvalid(form)
+    try {
+      await onAdd(number, { sgpa: Number(draft.sgpa), credits: Number(draft.credits) })
+    } catch {
+      setFailed(true)
+    }
   }
 
   return (
@@ -168,6 +180,7 @@ function PastSemester({ max, current, taken, onAdd }: PastProps) {
       <Field label="Semester number" inputMode="numeric" autoFocus {...field('number')} />
       <Field label="SGPA" inputMode="decimal" {...field('sgpa')} />
       <Field label="Credits" inputMode="decimal" {...field('credits')} />
+      {failed && <p className="field-error" role="alert">Could not save the semester. Try again.</p>}
       <Button type="submit" variant="solid" className="college-submit">Add semester</Button>
     </form>
   )
