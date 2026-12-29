@@ -139,7 +139,7 @@ export async function loadEvents(ids: string[] = wanted): Promise<void> {
 
 async function open(ids: string[]) {
   wanted = ids
-  if (await claim() && ids.length && asked !== JSON.stringify(ids)) await loadEvents(ids)
+  if (ids.length && asked !== JSON.stringify(ids) && await claim()) await loadEvents(ids)
 }
 
 if (typeof document !== 'undefined') {
