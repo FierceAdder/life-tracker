@@ -1,0 +1,58 @@
+/* Events, Contests, Goals and Side quests. Tokens only; no blur of its own. */
+.life-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-content: start; }
+.life-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
+.life-dim, .life-hint { color: var(--dim); font-size: var(--t-s); }
+.life-empty { color: var(--mist); max-width: 34rem; }
+.life-hint { justify-self: start; padding: var(--s2) var(--s4); background: var(--glass-solid); border-radius: var(--r-ctl); }
+/* padding makes the target 44px without opening up the line */
+.life-hint a { padding: var(--s3) 0; color: var(--ink); }
+.life-urgent { color: var(--urgent); font-size: var(--t-s); font-weight: 600; }
+.life-list, .life-goals, .life-quests { list-style: none; margin: 0; padding: 0; min-width: 0; }
+
+/* agenda: group name in the margin on a laptop, above the rows on a phone */
+.life-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+.life-group + .life-group { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--hair); }
+.life-group h2 { padding-top: var(--s2); }
+@media (min-width: 900px) {
+  .life-group { grid-template-columns: 9rem minmax(0, 1fr); gap: var(--s4); }
+}
+.life-entry { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s3); }
+.life-entry + .life-entry { border-top: 1px solid var(--hair); }
+.life-entry > .row { flex: 1 1 10rem; min-width: 0; border-top: 0; padding: var(--s1) 0; }
+.life-meta { display: flex; flex-wrap: wrap; column-gap: var(--s3); }
+/* a screen-reader-only part must not leave a gap behind */
+.life-meta > span:has(> .sr-only) { display: contents; }
+.life-link { display: inline-flex; align-items: center; min-height: var(--tap); margin-left: auto; color: var(--mist); font-size: var(--t-s); }
+
+.life-leaf { display: grid; justify-items: center; padding-block: var(--s2); flex: none; width: 3rem; color: var(--dim); font-size: var(--t-xs); line-height: 1.2; }
+.life-leaf strong { color: var(--ink); font-size: var(--t-xl); font-weight: 400; font-variant-numeric: tabular-nums; }
+.life-entry.is-urgent .life-leaf strong, .life-entry.is-urgent .life-countdown { color: var(--urgent); }
+.life-countdown { flex: none; width: 7.5rem; font-size: var(--t-l); line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .life-countdown { width: 100%; padding-top: var(--s2); font-size: var(--t-m); font-weight: 600; }
+}
+
+.life-fold { margin-top: var(--s4); border-top: 1px solid var(--hair); }
+.life-fold summary { min-height: var(--tap); line-height: var(--tap); color: var(--mist); font-size: var(--t-s); cursor: pointer; }
+
+/* goals: the count is the thing to look at */
+.life-goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--s2); }
+.life-goal { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s2); padding: var(--s4); background: var(--fill); border-radius: var(--r-ctl); }
+.life-goal-main { display: grid; justify-items: start; align-content: start; min-height: 2.875rem; padding: 0; background: none; border: 0; border-radius: var(--s2); text-align: left; cursor: pointer; }
+.life-goal-main:hover .life-goal-title { text-decoration: underline; }
+.life-goal-title { font-weight: 600; overflow-wrap: anywhere; }
+.life-count { color: var(--mist); font-size: var(--t-s); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.life-count strong { color: var(--ink); font-size: var(--t-2xl); font-weight: 300; line-height: 1.1; letter-spacing: -.02em; }
+.life-bar { height: .25rem; background: var(--fill-strong); border-radius: 1rem; overflow: hidden; }
+.life-bar span { display: block; height: 100%; background: var(--ink); transition: width .3s var(--ease); }
+.life-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2); }
+
+/* side quests: a narrow, airy list */
+.life-narrow { max-width: 40rem; }
+.life-quests li { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s3); }
+.life-quests li + li { border-top: 1px solid var(--hair); }
+.life-quests .row { flex: 1 1 12rem; min-width: 0; border-top: 0; padding: var(--s2) 0; }
+.life-note { display: block; max-width: 30rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.life-quests .row-meta { flex: 1 0 100%; min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) { .life-bar span { transition: none; } }
