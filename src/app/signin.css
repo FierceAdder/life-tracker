@@ -1,0 +1,22 @@
+/* One sentence, set straight on the photo. No card around it. */
+main.signin {
+  max-width: 56rem;
+  min-height: 100dvh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: var(--s5);
+  padding: var(--s7) var(--s5) calc(var(--s7) + env(safe-area-inset-bottom));
+}
+.signin-name { font-size: var(--t-l); font-weight: 600; }
+.signin h1 { font-size: clamp(2.25rem, 1.2rem + 4.4vw, 4.25rem); font-weight: 300; line-height: 1.08; letter-spacing: -.03em; }
+.signin-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.signin .btn { min-height: 3rem; text-decoration: none; }
+.signin-dim { font-size: var(--t-s); color: var(--dim); }
+.signin .panel { width: min(100%, 26rem); }
+.signin .panel .signin-actions { margin-top: var(--s4); }
+@media (min-width: 900px) {
+  main.signin { justify-content: center; padding-left: 8vw; }
+}

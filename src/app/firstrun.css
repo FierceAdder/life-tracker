@@ -1,0 +1,4 @@
+main.setup { max-width: 34rem; padding: max(var(--s6), 8vh) var(--s4) var(--s7); display: grid; gap: var(--s5); }
+.setup-dim { font-size: var(--t-s); color: var(--dim); margin-bottom: var(--s2); }
+.setup-actions { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s5); }
+.setup-who { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); font-size: var(--t-s); color: var(--mist); overflow-wrap: anywhere; }
