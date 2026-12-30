@@ -174,3 +174,30 @@ test('disconnect forgets the events and the calendar choices', async () => {
   expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   expect(localStorage.getItem('life-tracker:google') ?? '').not.toContain('Round 1000')
 })
+
+test('adds a calendar by link once Google can read it, keeps it on refresh, and removes it', async () => {
+  const added = 'abc@group.calendar.google.com'
+  server({ calendars: list, events: { ...events([]), names: { [added]: 'LeetCode contests' } } })
+  const user = userEvent.setup()
+  render(<GooglePanel />, { wrapper: wrapper() })
+  const box = await screen.findByLabelText('Add a calendar by link')
+  await user.type(box, 'nonsense'); await user.click(screen.getByRole('button', { name: 'Add' }))
+  expect(screen.getByText('Paste a Google Calendar link or calendar ID.')).toBeInTheDocument()
+  await user.clear(box); await user.type(box, added); await user.click(screen.getByRole('button', { name: 'Add' }))
+  expect(await screen.findByRole('checkbox', { name: 'LeetCode contests' })).toBeChecked()
+  expect(screen.getByLabelText('Module for LeetCode contests')).toHaveValue('contests')
+  await user.click(screen.getByRole('button', { name: 'Refresh' }))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled())
+  await user.click(screen.getByRole('button', { name: 'Remove LeetCode contests' }))
+  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'LeetCode contests' })).not.toBeInTheDocument())
+})
+
+test('does not add a calendar Google cannot open', async () => {
+  server({ calendars: list, events: { ...events([]), failed: ['x@y.com'] } })
+  const user = userEvent.setup()
+  render(<GooglePanel />, { wrapper: wrapper() })
+  await user.type(await screen.findByLabelText('Add a calendar by link'), 'x@y.com')
+  await user.click(screen.getByRole('button', { name: 'Add' }))
+  expect(await screen.findByText(/could not open that calendar/)).toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name: 'x@y.com' })).not.toBeInTheDocument()
+})

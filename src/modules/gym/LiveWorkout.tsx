@@ -227,9 +227,10 @@ export default function LiveWorkout({ id, editing = false }: { id: string; editi
         {groups.map(({ exerciseId, rows }) => {
           const title = name(exerciseId)
           const last = lastSets(earlier, exerciseId)
+          const reps = data.routines.find(r => r.id === workout.routineId)?.exercises.find(x => x.exerciseId === exerciseId)?.reps
           return (
             <Panel key={exerciseId} title={title}>
-              <p className="gym-dim">{last.length ? `Last time: ${last.map(s => formatSet(s, unit)).join(', ')}` : 'First time'}</p>
+              <p className="gym-dim">{last.length ? `Last time: ${last.map(s => formatSet(s, unit)).join(', ')}` : 'First time'}{reps && ` · Plan: ${reps} reps`.replace(/([a-z]) reps$/i, '$1')}</p>
               <div className="gym-set gym-cols" aria-hidden="true"><span>Set</span><span>{unit}</span><span>Reps</span><span>Done</span></div>
               <ol className="gym-list">
                 {rows.map(({ set, index }, n) => {

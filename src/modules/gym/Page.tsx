@@ -4,14 +4,18 @@ import { useNow } from '../../app/Dashboard/useNow'
 import { useStore } from '../../data/StoreContext'
 import type { Routine, Workout } from '../../data/types'
 import { addDays, formatDay, toDateStr, weekday } from '../../lib/dates'
-import { bestSet, isNewBest, lastSets, startWorkout, weeklySets } from '../../lib/gym'
+import { bestSet, isNewBest, lastSets, nextPlanned, weeklySets } from '../../lib/gym'
 import { Button, Panel, Row, useToast } from '../../ui'
 import { quietly, useWorkouts } from './drafts'
 import ExerciseHistory from './ExerciseHistory'
 import { formatSet, recentIds, useExercises } from './ExercisePicker'
 import LiveWorkout from './LiveWorkout'
+import { planLine, PlanOrder, PlanSheet, PlanWeek } from './Plan'
+import PlanImport from './PlanImport'
 import RoutineEditor from './RoutineEditor'
 import HeldSets from './Unsaved'
+import { useStart } from './usePlan'
+import WorkoutHeat from './WorkoutHeat'
 import './gym.css'
 
 // The outlines and the 3D figure are only fetched where they are shown.
@@ -25,6 +29,7 @@ export default function GymPage() {
   const exercise = params.get('exercise')
   if (live) return <LiveWorkout key={live} id={live} />
   if (edit) return <LiveWorkout key={edit} id={edit} editing />
+  if (params.get('import')) return <PlanImport />
   if (exercise) return <ExerciseHistory id={exercise} workouts={workouts.all} />
   return <Home />
 }
@@ -49,11 +54,14 @@ function Home() {
   const toast = useToast()
   const navigate = useNavigate()
   const workouts = useWorkouts()
+  const [params, setParams] = useSearchParams()
+  const start = useStart()
   const { name, failed } = useExercises()
   const [routine, setRoutine] = useState<Routine | 'new' | null>(null)
   const [all, setAll] = useState(false)
   const { routines, profile } = store.data
   const unit = profile.weightUnit
+  const plan = profile.gymPlan
   const today = toDateStr(useNow())
 
   const current = workouts.all.filter(w => w.endedAt === null).sort((a, b) => b.startedAt - a.startedAt)[0]
@@ -64,11 +72,11 @@ function Home() {
   const weeks = weeklySets(workouts.all, today, 8)
   const most = Math.max(1, ...weeks.map(w => w.sets))
 
-  function start(from: Routine | null) {
-    const workout = startWorkout(from, workouts.all, new Date())
-    quietly(workouts.save(workout))
-    navigate(`/m/gym?live=${workout.id}`)
-  }
+  const planning = params.has('plan')
+  const next = nextPlanned(plan, routines, workouts.all, today)
+  const due = next && (next.date === null || next.date === today) ? next.routine : null
+  // What is due comes first and stands out; without a plan every routine does.
+  const starts = [...routines].sort((a, b) => Number(b.id === due?.id) - Number(a.id === due?.id))
 
   return (
     <div className="gym-page">
@@ -93,8 +101,8 @@ function Home() {
       ) : (
         <Panel title="Start a workout">
           <div className="gym-starts">
-            {routines.map(r => (
-              <Button key={r.id} variant="solid" className="gym-big" onClick={() => start(r)}>Start {r.name}</Button>
+            {starts.map(r => (
+              <Button key={r.id} variant={!due || r.id === due.id ? 'solid' : 'quiet'} className="gym-big" onClick={() => start(r)}>Start {r.name}</Button>
             ))}
             <Button className="gym-big" onClick={() => start(null)}>Start empty</Button>
           </div>
@@ -130,17 +138,14 @@ function Home() {
       </div>
 
       <div className="cols-side">
-      <Panel title="This week">
-        <p>Trained {trained.length} {trained.length === 1 ? 'day' : 'days'} this week</p>
-        <ul className="gym-week">
-          {week.map(d => (
-            <li key={d} className={trained.includes(d) ? 'is-trained' : d === today ? 'is-today' : ''}>
-              <span aria-hidden="true">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekday(d)]}</span>
-              <span className="sr-only">{`${formatDay(d, today)}: ${trained.includes(d) ? 'trained' : 'no workout'}`}</span>
-            </li>
-          ))}
-        </ul>
+      <Panel title="This week" action={<Button onClick={() => setParams({ plan: '1' })}>{plan ? 'Edit plan' : 'Set up a plan'}</Button>}>
+        {plan && <p>{planLine(plan, routines, workouts.all, today) || 'Nothing is planned. Edit the plan to pick your days.'}</p>}
+        <PlanWeek workouts={workouts.all} today={today} />
+        <PlanOrder workouts={workouts.all} today={today} />
+        <p className="gym-dim">Trained {trained.length} {trained.length === 1 ? 'day' : 'days'} this week</p>
       </Panel>
+
+      <Panel title="Half a year"><WorkoutHeat workouts={workouts.all} today={today} weeks={26} /></Panel>
 
       {finished.length > 0 && (
         <Panel title="Sets per week">
@@ -157,12 +162,12 @@ function Home() {
         </Panel>
       )}
 
-      <Panel title="Routines" action={<Button onClick={() => setRoutine('new')}>New routine</Button>}>
+      <Panel title="Routines" action={<div className="gym-splits"><Button onClick={() => navigate('/m/gym?import=1')}>Import</Button><Button onClick={() => setRoutine('new')}>New routine</Button></div>}>
         {!routines.length && <p className="gym-dim">A routine is a list of exercises you can start in one tap.</p>}
         <ul className="gym-list">
           {routines.map(r => (
             <li key={r.id}>
-              <Row title={r.name} meta={r.exercises.map(x => `${name(x.exerciseId)} (${x.sets})`).join(', ')} onOpen={() => setRoutine(r)} />
+              <Row title={r.name} meta={r.exercises.map(x => `${name(x.exerciseId)} (${x.sets}${x.reps ? ` x ${x.reps}` : ''})`).join(', ')} onOpen={() => setRoutine(r)} />
             </li>
           ))}
         </ul>
@@ -193,6 +198,7 @@ function Home() {
       </div>
       </div>
 
+      {planning && <PlanSheet onClose={() => setParams({}, { replace: true })} />}
       {routine && <RoutineEditor routine={routine === 'new' ? null : routine} workouts={workouts.all} onClose={() => setRoutine(null)} />}
     </div>
   )

@@ -24,7 +24,7 @@ it('covers every module with the agreed amounts, dated around today', () => {
   expect(data.areas.filter(a => a.module === 'tracker')).toHaveLength(1)
   expect(data.areas.filter(a => a.module === 'college').every(a => data.items.some(i => i.areaId === a.id && i.kind === 'class' && i.repeat))).toBe(true)
   expect([count('assignment'), count('exam'), count('event'), count('contest'), count('goal'), count('quest'), count('habit')])
-    .toEqual([3, 2, 1, 2, 2, 2, 3])
+    .toEqual([3, 2, 1, 2, 3, 2, 3])
   expect(data.workouts).toHaveLength(2)
   expect(data.profile.semesters.filter(s => s.manual)).toHaveLength(1)
   expect(data.items.find(i => i.kind === 'event')!.date).toBe('2027-01-02')

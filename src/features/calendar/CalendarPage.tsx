@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useStore } from '../../data/StoreContext'
 import { useVisibleItems } from '../../data/selectors'
 import type { DateStr, Item } from '../../data/types'
@@ -73,6 +73,7 @@ export default function CalendarPage() {
             <Button variant={month ? 'quiet' : 'solid'} aria-pressed={!month} onClick={() => show('week')}>Week</Button>
             <Button variant={month ? 'solid' : 'quiet'} aria-pressed={month} onClick={() => show('month')}>Month</Button>
           </span>
+          <Link className="btn btn-quiet" to="/settings#google">Add calendar</Link>
           <span className="cal-switch">
             <Button onClick={() => step(-1)}>Previous</Button>
             <Button onClick={() => go(today)}>Today</Button>

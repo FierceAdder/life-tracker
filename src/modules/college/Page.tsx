@@ -44,7 +44,7 @@ export default function CollegePage() {
             <Link to={`/subject/${s.id}`}>
               <span className="college-name">{s.name}</span>
               {s.subject?.code && <span className="college-dim">{s.subject.code}</span>}
-              <span className="college-dim">{s.subject?.credits ? `${s.subject.credits} credits` : 'Non-credit'}</span>
+              <span className="college-dim">{s.subject?.credits ? `${s.subject.credits} ${s.subject.credits === 1 ? 'credit' : 'credits'}` : 'Non-credit'}</span>
               {open > 0 && <span className="college-dim">{open} to do</span>}
             </Link>
           </li>
@@ -68,9 +68,9 @@ export default function CollegePage() {
     <div className="college-page">
       <h1>College</h1>
 
-      {subjects.length ? (
-        <div className="cols college-cols">
-          <div className="cols-main">
+      <div className={subjects.length ? 'cols college-cols' : undefined}>
+        <div className="cols-main">
+          {subjects.length ? <>
           {duePanel}
 
           <Panel title="This week's classes">
@@ -117,11 +117,7 @@ export default function CollegePage() {
               </details>
             )}
           </Panel>
-
-          </div>
-          <div className="cols-side"><Grades /></div>
-        </div>
-      ) : <p className="college-intro">Start with your subjects. Upload your timetable, or add one yourself.</p>}
+          </> : <p className="college-intro">Start with your subjects. Upload your timetable, or add one yourself.</p>}
 
       {/* One upload in one place: the first subject it saves must not replace it and lose the draft. */}
       <div className={subjects.length ? undefined : 'college-columns'}>
@@ -132,6 +128,9 @@ export default function CollegePage() {
             <Button type="button" variant="solid" className="college-start" onClick={() => setAdding(true)}>Add a subject</Button>
           </Panel>
         )}
+      </div>
+        </div>
+        {subjects.length > 0 && <div className="cols-side"><Grades /></div>}
       </div>
       {!subjects.length && due.length > 0 && duePanel}
 

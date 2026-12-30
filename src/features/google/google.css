@@ -8,3 +8,7 @@
 .google-list li { padding: var(--s1) 0; }
 .google-list li + li { border-top: 1px solid var(--hair); }
 .google-list li > .row { border-top: 0; }
+
+.google-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s2); align-items: start; padding-top: var(--s4); border-top: 1px solid var(--hair); }
+.google-add .btn { margin-top: 1.6rem; }
+.google-add p { grid-column: 1 / -1; }

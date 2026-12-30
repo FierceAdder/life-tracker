@@ -14,6 +14,14 @@ export interface Item {
   place: string; url: string; note: string
   progress: { have: number; target: number; unit: string } | null
   source: 'user' | 'google'
+  goal?: GoalDetail                                   // goals only; missing on goals made before it existed
+}
+export interface GoalStep { id: string; text: string; done: boolean }
+export interface GoalDetail {
+  aspect: string                                      // the part of life it belongs to, '' = none
+  from: number                                        // where the count started; above the target for things that go down
+  steps: GoalStep[]
+  history: { date: DateStr; have: number }[]          // the count at the end of each day it changed, oldest first
 }
 export interface Area {                               // a subject, or a person's own tracker
   id: string; module: 'college' | 'tracker'; name: string; hidden: boolean
@@ -25,7 +33,9 @@ export interface GradePoint { grade: string; points: number }
 export interface Semester { number: number; start: DateStr | null; end: DateStr | null; manual: { sgpa: number; credits: number } | null }
 export interface SetEntry { exerciseId: string; weight: number; reps: number; done: boolean }
 export interface Exercise { id: string; name: string; muscles: string[] }
-export interface Routine { id: string; name: string; exercises: { exerciseId: string; sets: number }[] }
+export interface Routine { id: string; name: string; exercises: { exerciseId: string; sets: number; reps?: string }[] }  // reps as written, such as 8-12
+/** Which routine when. By weekday (0 = Sunday, null = rest), or one after another whenever the person trains. */
+export interface GymPlan { kind: 'week' | 'order'; week: (string | null)[]; order: string[] }
 export interface Workout { id: string; routineId: string | null; name: string; date: DateStr; startedAt: number; endedAt: number | null; sets: SetEntry[] }
 export interface LaptopCard { i: string; x: number; y: number; w: number; h: number }
 export interface PhoneCard { i: string; size: 'small' | 'large' }
@@ -35,7 +45,8 @@ export interface Profile {
   semesters: Semester[]; currentSemester: number
   weightUnit: 'kg' | 'lb'; customExercises: Exercise[]
   layout: { laptop: LaptopCard[]; phone: PhoneCard[] } | null   // null = default
-  googleCalendars: { id: string; name: string; module: ModuleId; shown: boolean }[]
+  googleCalendars: { id: string; name: string; module: ModuleId; shown: boolean; added?: boolean }[]  // added = by link, so not in Google's own list
+  gymPlan: GymPlan | null
 }
 export interface Data { profile: Profile; items: Item[]; areas: Area[]; logs: ItemLog[]; routines: Routine[]; workouts: Workout[] }
 export type Collection = 'items' | 'areas' | 'logs' | 'routines' | 'workouts'
@@ -61,6 +72,7 @@ export const DEFAULT_PROFILE: Profile = {
   customExercises: [],
   layout: null,
   googleCalendars: [],
+  gymPlan: null,
 }
 
 // Not crypto.randomUUID: browsers offer that only on https or localhost, so it fails on a phone opening the dev server over Wi-Fi.

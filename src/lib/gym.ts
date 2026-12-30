@@ -1,5 +1,5 @@
 import { addDays, toDateStr, weekday } from './dates'
-import { newId, type DateStr, type Exercise, type Routine, type SetEntry, type Workout } from '../data/types'
+import { newId, type DateStr, type Exercise, type GymPlan, type Routine, type SetEntry, type Workout } from '../data/types'
 
 // Unfinished workouts are never history.
 const finished = (workouts: Workout[]) => workouts.filter(w => w.endedAt !== null)
@@ -17,11 +17,12 @@ export function lastSets(workouts: Workout[], exerciseId: string, excludeId?: st
 }
 
 export function startWorkout(routine: Routine | null, workouts: Workout[], now: Date): Workout {
-  const sets = (routine?.exercises ?? []).flatMap(({ exerciseId, sets }) => {
+  const sets = (routine?.exercises ?? []).flatMap(({ exerciseId, sets, reps }) => {
     const last = lastSets(workouts, exerciseId)
+    const planned = parseInt(reps ?? '') || 0 // the lower end of 8-12
     return Array.from({ length: sets }, (_, i) => {
       const from = last[i] ?? last.at(-1)
-      return { exerciseId, weight: from?.weight ?? 0, reps: from?.reps ?? 0, done: false }
+      return { exerciseId, weight: from?.weight ?? 0, reps: from?.reps ?? planned, done: false }
     })
   })
   return {
@@ -90,4 +91,35 @@ export function weeklySets(workouts: Workout[], today: DateStr, weeks: number): 
     const own = finished(workouts).filter(w => w.date >= from && w.date < addDays(from, 7))
     return { from, workouts: own.length, sets: own.reduce((n, w) => n + w.sets.filter(s => s.done).length, 0) }
   })
+}
+
+/** The routine a weekday plan has for a date. Null for a rest day, or a routine deleted since. */
+export function plannedOn(plan: GymPlan | null, routines: Routine[], date: DateStr): Routine | null {
+  return (plan?.kind === 'week' && routines.find(r => r.id === plan.week[weekday(date)])) || null
+}
+
+/** What the plan says to train next, and on which day. `date` is null for a plan that only has an order. */
+export function nextPlanned(plan: GymPlan | null, routines: Routine[], workouts: Workout[], today: DateStr): { routine: Routine; date: DateStr | null } | null {
+  if (!plan) return null
+  const done = finished(workouts)
+  if (plan.kind === 'week') {
+    for (let i = 0; i < 8; i++) {
+      const date = addDays(today, i)
+      const routine = plannedOn(plan, routines, date)
+      if (routine && !(i === 0 && done.some(w => w.date === today && w.routineId === routine.id))) return { routine, date }
+    }
+    return null
+  }
+  const order = plan.order.flatMap(id => routines.find(r => r.id === id) ?? [])
+  if (!order.length) return null
+  const last = done.filter(w => order.some(r => r.id === w.routineId)).sort((a, b) => b.startedAt - a.startedAt)[0]
+  return { routine: order[(order.findIndex(r => r.id === last?.routineId) + 1) % order.length], date: null }
+}
+
+/** Ticked sets for every day of the last `weeks` weeks, Monday first, up to the end of this week. */
+export function dailySets(workouts: Workout[], today: DateStr, weeks: number): { date: DateStr; sets: number }[] {
+  const from = addDays(today, -((weekday(today) + 6) % 7) - (weeks - 1) * 7)
+  const sums = new Map<DateStr, number>()
+  for (const w of finished(workouts)) sums.set(w.date, (sums.get(w.date) ?? 0) + w.sets.filter(s => s.done).length)
+  return Array.from({ length: weeks * 7 }, (_, i) => addDays(from, i)).map(date => ({ date, sets: sums.get(date) ?? 0 }))
 }

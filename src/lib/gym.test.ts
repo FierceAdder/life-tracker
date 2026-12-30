@@ -1,7 +1,7 @@
-import type { Routine, SetEntry, Workout } from '../data/types'
+import type { GymPlan, Routine, SetEntry, Workout } from '../data/types'
 import { sampleData } from '../data/sample'
 import exercises from '../modules/gym/exercises.json'
-import { bestSet, isNewBest, lastSets, progress, REGIONS, regionSets, startWorkout, weeklySets } from './gym'
+import { bestSet, dailySets, isNewBest, lastSets, nextPlanned, plannedOn, progress, REGIONS, regionSets, startWorkout, weeklySets } from './gym'
 
 const set = (weight: number, reps: number, done = true, exerciseId = 'squat'): SetEntry =>
   ({ exerciseId, weight, reps, done })
@@ -121,4 +121,38 @@ it('sums finished workouts by week, Monday first', () => {
   expect(weeklySets(all, '2026-12-30', 2)).toEqual([
     { from: '2026-12-21', sets: 1, workouts: 1 }, { from: '2026-12-28', sets: 2, workouts: 1 },
   ])
+})
+
+describe('plan', () => {
+  const r = (id: string): Routine => ({ id, name: id, exercises: [] })
+  const routines = ['push', 'pull', 'legs'].map(r)
+  const done = (routineId: string, date: string): Workout => ({ ...workout(`${routineId}${date}`, date, []), routineId })
+  const week: GymPlan = { kind: 'week', week: [null, 'push', null, 'pull', null, 'gone', null], order: [] }
+  const order: GymPlan = { kind: 'order', week: [], order: ['push', 'gone', 'pull', 'legs'] }
+
+  it('finds the next weekday workout, passing over rest, deleted routines and what is done', () => {
+    const next = (workouts: Workout[], today: string) => { const n = nextPlanned(week, routines, workouts, today); return n && [n.routine.id, n.date] }
+    expect(next([], '2026-12-30')).toEqual(['pull', '2026-12-30']) // a Wednesday
+    expect(next([done('push', '2026-12-30')], '2026-12-30')).toEqual(['pull', '2026-12-30']) // trained something else
+    expect(next([done('pull', '2026-12-30')], '2026-12-30')).toEqual(['push', '2027-01-04'])
+    expect(plannedOn(week, routines, '2027-01-01')).toBe(null)
+    expect(nextPlanned({ ...week, week: Array(7).fill(null) }, routines, [], '2026-12-30')).toBe(null)
+  })
+
+  it('goes round in order from the last one trained', () => {
+    const next = (...workouts: Workout[]) => nextPlanned(order, routines, workouts, '2026-12-30')?.routine.id
+    expect(next()).toBe('push')
+    expect(next(done('push', '2026-12-28'))).toBe('pull')
+    expect(next(done('push', '2026-12-26'), done('legs', '2026-12-28'), done('other', '2026-12-29'))).toBe('push')
+  })
+
+  it('starts with the planned reps when there is no last time', () => {
+    const plan = { ...routine, exercises: [{ exerciseId: 'new', sets: 1, reps: '8-12' }] }
+    expect(startWorkout(plan, [], now).sets[0].reps).toBe(8)
+  })
+
+  it('sums ticked sets per day, whole weeks from Monday', () => {
+    const days = dailySets([workout('a', '2026-12-28', [set(1, 1), set(1, 1, false)]), workout('b', '2026-12-28', [set(1, 1)]), workout('c', '2026-12-29', [set(1, 1)], false)], '2026-12-30', 2)
+    expect([days.length, days[0].date, days.filter(d => d.sets)]).toEqual([14, '2026-12-21', [{ date: '2026-12-28', sets: 2 }]])
+  })
 })

@@ -1,0 +1,34 @@
+/* Goals. Tokens only; no blur of its own. */
+.goal-ring { position: relative; display: grid; flex: none; place-items: center; width: 3rem; height: 3rem; font-size: var(--t-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+.goal-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.goal-ring circle { fill: none; stroke: var(--fill-strong); stroke-width: 3; }
+.goal-ring .is-share { stroke: var(--ink); stroke-linecap: round; stroke-dasharray: 1 1; transition: stroke-dashoffset .35s var(--ease-out); }
+
+.goal-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--s2); }
+.goal-part { display: flex; align-items: center; gap: var(--s3); min-width: 0; padding: var(--s3) var(--s4); background: var(--glass-solid); border: 1px solid var(--hair); border-radius: var(--r-ctl); text-align: left; cursor: pointer; transition: border-color .15s ease, transform .14s var(--ease-out); }
+.goal-part > span:last-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.goal-part:active { transform: scale(.98); }
+.goal-part[aria-pressed='true'] { border-color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .goal-part:hover { border-color: var(--dim); } }
+
+.goal-trend { display: block; width: 100%; height: 2.5rem; overflow: visible; }
+.goal-trend polyline { fill: none; stroke: var(--mist); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.goal-trend polygon { fill: var(--fill); }
+.goal-steps { margin: 0; padding: 0; list-style: none; }
+.goal-type { display: flex; gap: var(--s2); }
+.goal-type .input { width: 7rem; }
+
+.goal-names { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.goal-aspect .goal-names { margin-top: var(--s2); }
+.goal-names .btn[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--night); }
+.goal-measure, .goal-steps-edit { min-width: 0; margin: 0; padding: 0; border: 0; }
+.goal-measure legend, .goal-steps-edit legend { padding: 0; margin-bottom: var(--s1); font-size: var(--t-s); color: var(--mist); }
+.goal-steps-edit ul { display: grid; gap: var(--s1); margin: 0; padding: 0; list-style: none; }
+.goal-steps-edit li { display: flex; gap: var(--s1); }
+.goal-from { grid-column: 1 / -1; }
+.goal-from summary { min-height: var(--tap); line-height: var(--tap); color: var(--mist); font-size: var(--t-s); cursor: pointer; }
+
+.goal-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr)); gap: var(--s4); align-items: start; }
+
+.dash-list li.goal-line:not(.dash-habit) { display: flex; align-items: center; gap: var(--s3); }
+.goal-line > div { display: grid; min-width: 0; }

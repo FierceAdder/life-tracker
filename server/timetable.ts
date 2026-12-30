@@ -1,4 +1,5 @@
-// Reads a timetable with the person's own Claude Code CLI, from the local dev server only.
+// Reads a document with the person's own Claude Code CLI, from the local dev server only. The timetable job is here;
+// the workout plan job is in workoutPlan.ts.
 // shortcut: uses the local Claude Code login, replace with an API-backed function before hosting.
 // The file is never logged and never kept: it goes to the CLI on stdin, and only HEIC touches disk, briefly.
 import { execFile, spawn } from 'node:child_process'
@@ -12,9 +13,11 @@ import type { TimetableResult, TimetableRow } from '../src/features/timetable/im
 
 export const MAX_BYTES = 5 * 1024 * 1024
 export interface TimetableOptions { command?: string; timeoutMs?: number }
-type ReadError = 'not_timetable' | 'too_large' | 'unsupported' | 'unavailable' | 'failed'
+type ReadError = 'not_timetable' | 'not_plan' | 'too_large' | 'unsupported' | 'unavailable' | 'failed'
+/** One kind of document: what to ask, the shape of the answer, and the check that turns it into what the app gets. */
+export interface Job { prompt: () => string; schema: object; checked: (out: any) => object; text?: boolean }
 
-class Refused extends Error {
+export class Refused extends Error {
   code: ReadError
   constructor(code: ReadError) {
     super(code)
@@ -42,22 +45,22 @@ subjects: from the subject list, if one is printed: code, full name, credits. Cr
 
 term: the semester number and the term start and end dates (YYYY-MM-DD) if printed, otherwise null.`
 
-const str = { type: 'string' }
-const bool = { type: 'boolean' }
-const object = (properties: Record<string, object>) =>
+export const str = { type: 'string' }
+export const bool = { type: 'boolean' }
+export const object = (properties: Record<string, object>) =>
   ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties })
-const list = (items: object) => ({ type: 'array', items })
-const orNull = (type: string) => ({ type: [type, 'null'] })
-const SCHEMA = JSON.stringify(object({
+export const list = (items: object) => ({ type: 'array', items })
+export const orNull = (type: string) => ({ type: [type, 'null'] })
+const SCHEMA = object({
   isTimetable: bool,
   rows: list(object({ subject: str, day: { type: 'integer', minimum: 0, maximum: 6 }, start: str, end: str, place: str, unclear: bool, isSubject: bool })),
   subjects: list(object({ code: str, name: str, credits: orNull('number') })),
   term: object({ semester: orNull('integer'), start: orNull('string'), end: orNull('string') }),
-}))
+})
 
 // The model's answer is untrusted input: everything is checked again here.
-const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max) : '')
-const inRange = (v: unknown, min: number, max: number) => (typeof v === 'number' && v >= min && v <= max ? v : null)
+export const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max) : '')
+export const inRange = (v: unknown, min: number, max: number) => (typeof v === 'number' && v >= min && v <= max ? v : null)
 const minutes = (v: unknown) => {
   const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(text(v, 5))
   return m ? Number(m[1]) * 60 + Number(m[2]) : -1
@@ -68,7 +71,7 @@ const date = (v: unknown) => {
   const t = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(`${s}T00:00:00Z`) : null
   return t && !Number.isNaN(t.getTime()) && t.toISOString().startsWith(s) ? s : null
 }
-const each = (v: unknown, max: number): Record<string, unknown>[] =>
+export const each = (v: unknown, max: number): Record<string, unknown>[] =>
   Array.isArray(v) ? v.slice(0, max).filter(x => x && typeof x === 'object') : []
 
 function checked(out: any): Omit<TimetableResult, 'preview'> {
@@ -97,8 +100,27 @@ function sniff(b: Buffer): string | null {
   if (at(0, 8) === '\x89PNG\r\n\x1a\n') return 'image/png'
   if (at(0, 4) === 'RIFF' && at(8, 12) === 'WEBP') return 'image/webp'
   if (at(0, 5) === '%PDF-') return 'application/pdf'
+  if (at(0, 4) === 'PK\x03\x04') return 'application/docx'
   if (at(4, 8) === 'ftyp' && /^(heic|heix|heim|heis|hevc|hevx|mif1|msf1)$/.test(at(8, 12))) return 'image/heic'
+  // Plain text: no zero bytes, and all of it valid UTF-8.
+  if (b.length && !b.includes(0) && !b.toString('utf8').includes('\ufffd')) return 'text/plain'
   return null
+}
+
+// textutil is part of macOS. A zip that is not a Word file makes it fail or say nothing.
+async function docxToText(docx: Buffer): Promise<Buffer> {
+  const dir = await mkdtemp(join(tmpdir(), 'plan-'))
+  try {
+    const from = join(dir, 'in.docx')
+    await writeFile(from, docx, { mode: 0o600 })
+    const { stdout } = await promisify(execFile)('textutil', ['-convert', 'txt', '-format', 'docx', '-stdout', from], { timeout: 30_000, maxBuffer: MAX_BYTES })
+    if (!stdout.trim()) throw new Error('empty')
+    return Buffer.from(stdout)
+  } catch {
+    throw new Refused('unsupported')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 }
 
 async function heicToJpeg(heic: Buffer): Promise<Buffer> {
@@ -117,7 +139,7 @@ async function heicToJpeg(heic: Buffer): Promise<Buffer> {
   }
 }
 
-async function runCli(command: string, mediaType: string, data: Buffer, signal: AbortSignal): Promise<unknown> {
+async function runCli(job: Job, command: string, mediaType: string, data: Buffer, signal: AbortSignal): Promise<unknown> {
   // An empty folder, so no project instructions are loaded.
   const cwd = await mkdtemp(join(tmpdir(), 'timetable-run-'))
   try {
@@ -125,14 +147,16 @@ async function runCli(command: string, mediaType: string, data: Buffer, signal: 
     const env = Object.fromEntries(['HOME', 'PATH', 'USER', 'CLAUDE_CONFIG_DIR'].flatMap(k => (process.env[k] ? [[k, process.env[k]]] : [])))
     const child = spawn(command, [
       '-p', '--safe-mode', '--strict-mcp-config', '--tools', '', '--no-session-persistence', '--model', 'sonnet',
-      '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--json-schema', SCHEMA,
+      '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--json-schema', JSON.stringify(job.schema),
     ], { cwd, env, signal, killSignal: 'SIGKILL', stdio: ['pipe', 'pipe', 'ignore'] })
     let out = ''
     child.stdout.setEncoding('utf8').on('data', d => { out += d })
     child.stdin.on('error', () => {}) // the child can die before reading; 'close' reports it
     child.stdin.end(JSON.stringify({ type: 'user', message: { role: 'user', content: [
-      { type: mediaType === 'application/pdf' ? 'document' : 'image', source: { type: 'base64', media_type: mediaType, data: data.toString('base64') } },
-      { type: 'text', text: PROMPT },
+      mediaType === 'text/plain'
+        ? { type: 'document', source: { type: 'text', media_type: mediaType, data: data.toString('utf8') } }
+        : { type: mediaType === 'application/pdf' ? 'document' : 'image', source: { type: 'base64', media_type: mediaType, data: data.toString('base64') } },
+      { type: 'text', text: job.prompt() },
     ] } }) + '\n')
     await new Promise<void>((resolve, reject) => {
       child.on('error', e => reject(new Refused((e as NodeJS.ErrnoException).code === 'ENOENT' ? 'unavailable' : 'failed')))
@@ -174,7 +198,9 @@ function fromThisComputer(req: IncomingMessage): boolean {
     && /^(::1|(::ffff:)?127\.)/.test(req.socket.remoteAddress ?? '')
 }
 
-export function handler({ command = 'claude', timeoutMs = 120_000 }: TimetableOptions = {}) {
+export const TIMETABLE: Job = { prompt: () => PROMPT, schema: SCHEMA, checked }
+
+export function handler({ command = 'claude', timeoutMs = 120_000 }: TimetableOptions = {}, job: Job = TIMETABLE) {
   let busy = false
   return async (req: IncomingMessage, res: ServerResponse) => {
     const send = (status: number, value: object) => {
@@ -191,13 +217,15 @@ export function handler({ command = 'claude', timeoutMs = 120_000 }: TimetableOp
     res.on('close', () => cancel.abort()) // Cancel or a closed page stops the child
     try {
       const file = await body(req)
-      const type = sniff(file)
-      if (!type) return send(415, { error: 'unsupported' })
+      let type = sniff(file)
+      if (!type || (!job.text && /docx|plain/.test(type))) return send(415, { error: 'unsupported' })
       const jpeg = type === 'image/heic' ? await heicToJpeg(file) : null
+      const words = type === 'application/docx' ? await docxToText(file) : null
+      if (words) type = 'text/plain'
       const signal = AbortSignal.any([cancel.signal, AbortSignal.timeout(timeoutMs)])
       signal.throwIfAborted()
-      const out = await runCli(command, jpeg ? 'image/jpeg' : type, jpeg ?? file, signal)
-      send(200, { ...checked(out), preview: jpeg ? `data:image/jpeg;base64,${jpeg.toString('base64')}` : null })
+      const out = await runCli(job, command, jpeg ? 'image/jpeg' : type, jpeg ?? words ?? file, signal)
+      send(200, { ...job.checked(out), preview: jpeg ? `data:image/jpeg;base64,${jpeg.toString('base64')}` : null })
     } catch (e) {
       const error = e instanceof Refused ? e.code : 'failed'
       send(error === 'too_large' ? 413 : error === 'unavailable' ? 503 : 422, { error })

@@ -137,6 +137,16 @@ export async function loadEvents(ids: string[] = wanted): Promise<void> {
   writeCache()
 }
 
+/** Asks Google for one calendar that may not be in the person's own list. Its name, or null when it cannot be read. */
+export async function findCalendar(id: string): Promise<string | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.functions.invoke('google-calendar/events', {
+    body: { calendars: [id], timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+  })
+  if (error) throw error
+  return data.failed.includes(id) ? null : data.names?.[id] || id
+}
+
 async function open(ids: string[]) {
   wanted = ids
   if (ids.length && asked !== JSON.stringify(ids) && await claim()) await loadEvents(ids)

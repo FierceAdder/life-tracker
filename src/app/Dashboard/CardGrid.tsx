@@ -42,7 +42,8 @@ export default function CardGrid() {
       .map(a => ({ id: `tracker:${a.id}`, name: a.name, to: `/tracker/${a.id}`, body: <TrackerCard areaId={a.id} /> })),
   ]
   const ids = cards.map(c => c.id)
-  const view = resolveLayout(draft ? draft.cards : profile.layout, ids)
+  const row = width >= 1600 ? 4 : 3 // a monitor fits four cards in a row
+  const view = resolveLayout(draft ? draft.cards : profile.layout, ids, row)
   const editing = draft !== null
   const byId = new Map(cards.map(c => [c.id, c]))
 
@@ -60,10 +61,10 @@ export default function CardGrid() {
 
   const start = () => {
     setSaid('')
-    setDraft({ base: profile.layout, cards: resolveLayout(profile.layout, ids) })
+    setDraft({ base: profile.layout, cards: resolveLayout(profile.layout, ids, row) })
   }
   const reset = () => {
-    setDraft({ base: null, cards: resolveLayout(null, ids) })
+    setDraft({ base: null, cards: resolveLayout(null, ids, row) })
     setSaid('Default layout restored')
   }
   const done = async () => {
@@ -71,7 +72,7 @@ export default function CardGrid() {
     try {
       // Only the side that was arranged here; the other stays as it is now, not as it was when editing began.
       const side = wide ? 'laptop' : 'phone'
-      const current = profile.layout ?? resolveLayout(null, ids)
+      const current = profile.layout ?? resolveLayout(null, ids, row)
       await store.saveProfile({ layout: { ...current, [side]: mergeLayout(draft!.base, view)[side] } })
       setDraft(null)
       setSaid('Layout saved')
@@ -117,7 +118,7 @@ export default function CardGrid() {
   )
 
   // Children follow the saved order, so tabbing matches the screen and stays put while editing.
-  const ordered = resolveLayout(profile.layout, ids).laptop.sort((a, b) => a.y - b.y || a.x - b.x)
+  const ordered = resolveLayout(profile.layout, ids, row).laptop.sort((a, b) => a.y - b.y || a.x - b.x)
 
   return (
     <div className={editing ? 'dash-cards is-editing' : 'dash-cards'}>

@@ -4,6 +4,7 @@ import { useLatestData, useStore } from '../../data/StoreContext'
 import type { Item, ItemKind } from '../../data/types'
 import { formatDay, formatTime, toDateStr } from '../../lib/dates'
 import { Button, Field, Sheet, useToast } from '../../ui'
+import GoalEditor from '../goals/GoalEditor'
 import { focusFirstInvalid } from './parts'
 import './college.css'
 
@@ -18,7 +19,7 @@ const FIELDS: Record<ItemKind, Partial<Record<Name, string>>> = {
   resource: { link: 'Link', note: 'Note' },
   event,
   contest: event,
-  goal: { date: 'Date', progress: 'Progress', note: 'Note' },
+  goal: {}, // has an editor of its own
   quest: { note: 'Note', link: 'Link' },
   habit: { days: 'Days' },
   task: { date: 'Date', time: 'Time', note: 'Note', progress: 'Progress (optional)' },
@@ -46,6 +47,7 @@ const toClock = (min: number | null) => (min === null ? '' : formatTime(min))
 type Props = { item: Item; onClose: () => void }
 
 export default function ItemEditor({ item, onClose }: Props) {
+  if (item.kind === 'goal' && item.source === 'user') return <GoalEditor item={item} onClose={onClose} />
   return item.source === 'google' ? <GoogleItem item={item} onClose={onClose} /> : <Editor item={item} onClose={onClose} />
 }
 

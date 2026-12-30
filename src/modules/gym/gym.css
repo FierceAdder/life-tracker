@@ -107,7 +107,59 @@
 .gym-chart figcaption { margin-top: var(--s2); }
 
 /* dashboard card: the figure takes what the words leave */
-.gym-card { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(8.5rem, 1fr); gap: var(--s4); height: 100%; min-height: 12rem; align-items: center; }
+.gym-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--s4); height: 100%; min-height: 12rem; align-items: center; }
 .gym-card-body { height: 100%; min-height: 0; max-height: 26rem; }
 .gym-card-body > * { height: 100%; }
 @media (max-width: 899px) { .gym-card-body { height: 15rem; } }
+
+/* the plan */
+.gym-week.is-planned li { align-content: center; gap: 2px; min-height: 3.5rem; padding: var(--s1) 2px; }
+.gym-week-name { max-width: 100%; overflow: hidden; color: var(--mist); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.gym-week li.is-trained .gym-week-name { color: inherit; }
+.gym-week li.is-today.is-trained { box-shadow: 0 0 0 2px var(--night), 0 0 0 3px var(--ink); }
+.gym-week + .gym-dim, .gym-order + .gym-dim { margin-top: var(--s3); }
+.gym-order { display: flex; flex-wrap: wrap; gap: var(--s1); margin: var(--s3) 0 0; padding: 0; list-style: none; }
+.gym-order li { display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s3); border: 1px solid var(--hair); border-radius: var(--r-ctl); font-size: var(--t-s); }
+.gym-order [aria-current] { border-color: var(--ink); font-weight: 600; }
+.gym-splits { display: flex; flex-wrap: wrap; gap: var(--s1); }
+p + .gym-splits { margin-top: var(--s2); }
+.gym-splits small { margin-left: var(--s1); color: var(--dim); font-weight: 400; }
+.gym-splits .btn[aria-pressed='true'], .gym-on .btn[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--night); }
+.gym-splits .btn[aria-pressed='true'] small { color: inherit; }
+.gym-days { display: grid; gap: var(--s1); }
+.gym-days label { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: center; }
+.gym-turn { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); padding: var(--s1) 0; border-bottom: 1px solid var(--hair); }
+.gym-turn > span { flex: 1 1 6rem; min-width: 0; overflow-wrap: anywhere; }
+.gym-adds summary { min-height: var(--tap); padding: var(--s2) 0; color: var(--mist); font-size: var(--t-s); cursor: pointer; }
+.gym-reps { width: 6.5rem; }
+
+/* checking an imported plan */
+.gym-import { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: var(--s4); align-items: start; }
+.gym-import-head { display: flex; align-items: end; gap: var(--s2); }
+.gym-import-head .field { flex: 1; }
+.gym-on { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s1); margin: var(--s3) 0 var(--s2); }
+.gym-on .btn { padding: 0; }
+.gym-found { display: grid; grid-template-columns: minmax(0, 1fr) 4rem 5.5rem auto var(--tap); align-items: end; gap: var(--s2); padding: var(--s2) 0; border-bottom: 1px solid var(--hair); }
+.gym-found > div { display: grid; align-self: center; overflow-wrap: anywhere; }
+.gym-found small, .gym-found label span { color: var(--dim); font-size: var(--t-xs); }
+.gym-found .input { padding-inline: var(--s2); }
+.gym-found + :last-child { border-bottom: 0; }
+.gym-list + .btn { margin-top: var(--s3); }
+@media (max-width: 560px) { .gym-found { grid-template-columns: 1fr 1fr auto var(--tap); } .gym-found > div { grid-column: 1 / -1; } }
+.gym-check { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); cursor: pointer; }
+
+/* a square a day, a column a week */
+.gym-heat { min-width: 0; margin: 0; }
+.gym-heat > div { display: grid; grid-template-rows: repeat(7, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; max-width: 36rem; }
+.gym-heat i { aspect-ratio: 1; border-radius: 22%; background: color-mix(in srgb, var(--ink) calc(7% + var(--level) * 93%), transparent); }
+.gym-heat .is-ahead { visibility: hidden; }
+.gym-heat .is-today { box-shadow: 0 0 0 1px var(--mist); }
+.gym-heat figcaption { margin-top: var(--s2); color: var(--dim); font-size: var(--t-s); }
+
+.gym-card-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); align-content: center; min-width: 0; }
+.gym-today { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); }
+.gym-today p { font-size: var(--t-l); line-height: 1.25; }
+.gym-card .gym-week { margin: 0; }
+.gym-card .gym-heat > div { max-width: 17rem; }
+.dash-card-body:has(.gym-card) { container-type: inline-size; }
+@container (max-width: 26rem) { .gym-card { grid-template-columns: minmax(0, 1fr); align-content: start; } .gym-card-body { height: 14rem; } }

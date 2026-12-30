@@ -21,8 +21,8 @@ export default function RoutineEditor({ routine, workouts, onClose }: Props) {
   const close = () => {
     if (JSON.stringify(form) === JSON.stringify(initial) || window.confirm('Discard your changes?')) onClose()
   }
-  const setSets = (index: number, sets: number) =>
-    setForm(f => ({ ...f, exercises: f.exercises.map((e, i) => (i === index ? { ...e, sets } : e)) }))
+  const change = (index: number, patch: { sets?: number; reps?: string }) =>
+    setForm(f => ({ ...f, exercises: f.exercises.map((e, i) => (i === index ? { ...e, ...patch } : e)) }))
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -69,10 +69,11 @@ export default function RoutineEditor({ routine, workouts, onClose }: Props) {
                 <li key={i} className="gym-plan">
                   <span className="gym-plan-name">{title}</span>
                   <span className="gym-stepper">
-                    <Button type="button" aria-label={`Fewer sets of ${title}`} disabled={x.sets <= 1} onClick={() => setSets(i, x.sets - 1)}>−</Button>
+                    <Button type="button" aria-label={`Fewer sets of ${title}`} disabled={x.sets <= 1} onClick={() => change(i, { sets: x.sets - 1 })}>−</Button>
                     <span>{x.sets} {x.sets === 1 ? 'set' : 'sets'}</span>
-                    <Button type="button" aria-label={`More sets of ${title}`} disabled={x.sets >= 20} onClick={() => setSets(i, x.sets + 1)}>+</Button>
+                    <Button type="button" aria-label={`More sets of ${title}`} disabled={x.sets >= 20} onClick={() => change(i, { sets: x.sets + 1 })}>+</Button>
                   </span>
+                  <input className="input gym-reps" placeholder="Reps" aria-label={`Reps of ${title}`} maxLength={20} value={x.reps ?? ''} onChange={e => change(i, { reps: e.target.value })} />
                   <Button type="button" aria-label={`Remove ${title}`}
                     onClick={() => setForm(f => ({ ...f, exercises: f.exercises.filter((_, j) => j !== i) }))}>Remove</Button>
                 </li>

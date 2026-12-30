@@ -94,7 +94,7 @@ function Subject({ area }: { area: Area }) {
         <h1>{area.name}</h1>
         {area.subject?.code && <p className="college-dim">{area.subject.code}</p>}
         <p className="college-dim">
-          Semester {area.subject?.semester}, {area.subject?.credits ? `${area.subject.credits} credits` : 'non-credit'}
+          Semester {area.subject?.semester}, {area.subject?.credits ? `${area.subject.credits} ${area.subject.credits === 1 ? 'credit' : 'credits'}` : 'non-credit'}
         </p>
         <div className="college-head-actions">
           <Button type="button" onClick={() => setSheet('edit')}>Edit subject</Button>

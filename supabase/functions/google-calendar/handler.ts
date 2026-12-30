@@ -150,15 +150,16 @@ async function listEvents(deps: Deps, token: string, calendarId: string) {
   const query: Record<string, string> = {
     singleEvents: 'true', orderBy: 'startTime', maxResults: String(MAX_EVENTS),
     timeMin: new Date(Date.now() - 30 * day).toISOString(), timeMax: new Date(Date.now() + 180 * day).toISOString(),
-    fields: 'nextPageToken,items(id,status,summary,description,location,htmlLink,start,end)',
+    fields: 'summary,nextPageToken,items(id,status,summary,description,location,htmlLink,start,end)',
   }
   const events: GoogleEvent[] = []
   for (;;) {
     const body = await read(deps, token, `/calendars/${encodeURIComponent(calendarId)}/events`, query)
     events.push(...(body.items ?? []))
     const more = !!body.nextPageToken
-    if (events.length >= MAX_EVENTS) return { events: events.slice(0, MAX_EVENTS), cut: more || events.length > MAX_EVENTS }
-    if (!more) return { events, cut: false }
+    const name = typeof body.summary === 'string' ? body.summary : ''
+    if (events.length >= MAX_EVENTS) return { name, events: events.slice(0, MAX_EVENTS), cut: more || events.length > MAX_EVENTS }
+    if (!more) return { name, events, cut: false }
     query.pageToken = body.nextPageToken
   }
 }
@@ -205,6 +206,7 @@ async function signedIn(deps: Deps, req: Request, route: string): Promise<Respon
       items: results.flatMap((r, i) => r.status === 'fulfilled'
         ? r.value.events.map(e => mapEvent(e, asked.calendars[i], 'events', asked.timeZone)).filter(Boolean)
         : []),
+      names: Object.fromEntries(asked.calendars.flatMap((id, i) => { const r = results[i]; return r.status === 'fulfilled' ? [[id, r.value.name]] : [] })),
       failed: asked.calendars.filter((_, i) => results[i].status === 'rejected'),
       cut: asked.calendars.filter((_, i) => { const r = results[i]; return r.status === 'fulfilled' && r.value.cut }),
     })

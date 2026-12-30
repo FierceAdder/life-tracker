@@ -5,7 +5,7 @@ import type { LaptopCard, PhoneCard, Profile } from '../../data/types'
 export const COLS = 12
 export const MIN_W = 3
 export const MIN_H = 3
-const HEIGHTS: Record<string, number> = { college: 6, contests: 4, events: 4, goals: 5, quests: 3, habits: 5, gym: 7 }
+const HEIGHTS: Record<string, number> = { college: 6, contests: 4, events: 4, goals: 6, quests: 3, habits: 5, gym: 8 }
 
 export interface Layout { laptop: LaptopCard[]; phone: PhoneCard[] }
 
@@ -13,7 +13,7 @@ export interface Layout { laptop: LaptopCard[]; phone: PhoneCard[] }
 const compact = (cards: LaptopCard[]): LaptopCard[] =>
   verticalCompactor.compact(cards, COLS).map(({ i, x, y, w, h }) => ({ i, x, y, w, h }))
 
-export function resolveLayout(saved: Profile['layout'], cardIds: string[]): Layout {
+export function resolveLayout(saved: Profile['layout'], cardIds: string[], perRow = 3): Layout {
   const on = new Set(cardIds)
   const laptop = (saved?.laptop ?? []).filter(c => on.has(c.i))
   const phone = (saved?.phone ?? []).filter(c => on.has(c.i))
@@ -34,10 +34,10 @@ export function resolveLayout(saved: Profile['layout'], cardIds: string[]): Layo
   for (const i of cardIds) {
     if (!phone.some(c => c.i === i)) phone.push({ i, size: 'large' })
     if (laptop.some(c => c.i === i)) continue
-    const card = { i, x, y, w: 4, h: HEIGHTS[i] ?? 4 }
+    const card = { i, x, y, w: COLS / perRow, h: HEIGHTS[i] ?? 4 }
     laptop.push(card)
     row.push(card)
-    x += 4
+    x += card.w
     if (x === COLS) endRow()
   }
   if (row.length) endRow()

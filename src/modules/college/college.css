@@ -11,6 +11,9 @@
 
 .college-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--s4); align-items: start; }
 .college-cols { --side: 30rem; }
+/* checking an uploaded timetable needs the whole width */
+.college-cols:has(.tt-review) { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1900px) { .college-cols { --side: 26rem; } }
 .college-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
 
 .college-head { display: grid; gap: var(--s1); justify-items: start; }

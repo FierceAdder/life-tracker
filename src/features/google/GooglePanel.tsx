@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useLocation, useSearchParams } from 'react-router'
 import { useStore } from '../../data/StoreContext'
 import { supabase } from '../../data/supabaseClient'
 import type { ModuleId, Profile } from '../../data/types'
-import { Button, Panel, Row, useToast } from '../../ui'
-import { connectGoogle, disconnectGoogle, loadCalendars, loadEvents, useGoogle, useGoogleItems } from './useGoogleItems'
+import { Button, Field, Panel, Row, useToast } from '../../ui'
+import { calendarId } from './calendarLink'
+import { connectGoogle, disconnectGoogle, findCalendar, loadCalendars, loadEvents, useGoogle, useGoogleItems } from './useGoogleItems'
 import './google.css'
 
 type Calendar = Profile['googleCalendars'][number]
@@ -46,6 +47,7 @@ export default function GooglePanel() {
       const old = saved.find(c => c.id === id)
       return { id, name, module: old?.module ?? (CONTESTS.test(name) ? 'contests' : 'events'), shown: old?.shown ?? false }
     })
+    next.push(...saved.filter(c => c.added && !next.some(n => n.id === c.id)))
     if (JSON.stringify(next) !== JSON.stringify(saved)) void save(next)
     // Only when Google's list arrives: a failed save must not retry in a loop.
   }, [google.calendars, store.status])
@@ -69,13 +71,29 @@ export default function GooglePanel() {
     }
   }
 
+  // Came from "Add calendar" on the calendar page.
+  const place = useRef<HTMLDivElement>(null)
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#google') place.current?.scrollIntoView?.({ block: 'center' })
+  }, [hash, google.connection])
+
+  async function remove(calendar: Calendar) {
+    try {
+      await store.saveProfile({ googleCalendars: saved.filter(c => c.id !== calendar.id) })
+      toast(`Removed ${calendar.name}`, () => { void save([...saved.filter(c => c.id !== calendar.id), calendar]) })
+    } catch {
+      toast('Could not remove it. Check your connection.')
+    }
+  }
+
   const { connection } = google
   const signedOut = !supabase || connection === 'signed_out'
   const connected = connection === 'connected' || connection === 'reconnect' || connection === 'error'
 
   return (
     <Panel title="Google Calendar">
-      <div className="google-body">
+      <div className="google-body" id="google" ref={place}>
         {returned === 'connected' && connection !== 'reconnect' && <p role="status">{RETURNED.connected}</p>}
         {returned === 'failed' && <p role="alert">{RETURNED.failed}</p>}
 
@@ -108,12 +126,15 @@ export default function GooglePanel() {
                         <option value="contests">Contests</option>
                         <option value="events">Events</option>
                       </select>
+                      {c.added && <Button aria-label={`Remove ${c.name}`} onClick={() => void remove(c)}>Remove</Button>}
                     </li>
                   ))}
                 </ul>
               )}
             </>
           )}
+
+        {connection === 'connected' && <AddCalendar saved={saved} onAdd={c => store.saveProfile({ googleCalendars: [...saved, c] })} />}
 
         {connected && (
           <div className="google-actions">
@@ -123,5 +144,45 @@ export default function GooglePanel() {
         )}
       </div>
     </Panel>
+  )
+}
+
+/** A public or shared calendar by its link. Only added once Google has shown that it can be read. */
+function AddCalendar({ saved, onAdd }: { saved: Calendar[]; onAdd: (calendar: Calendar) => Promise<void> }) {
+  const toast = useToast()
+  const [link, setLink] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (busy) return
+    const id = calendarId(link)
+    if (!id) return setError('Paste a Google Calendar link or calendar ID.')
+    const there = saved.find(c => c.id === id)
+    if (there) return setError(`${there.name} is already in the list above.`)
+    setError('')
+    setBusy(true)
+    try {
+      const name = await findCalendar(id)
+      if (name === null) setError('Google could not open that calendar. It has to be public, or shared with you.')
+      else {
+        await onAdd({ id, name, module: CONTESTS.test(name) ? 'contests' : 'events', shown: true, added: true })
+        setLink('')
+        toast(`Added ${name}`)
+      }
+    } catch {
+      setError('Could not add it. Check your connection and try again.')
+    }
+    setBusy(false)
+  }
+
+  return (
+    <form className="google-add" onSubmit={submit} noValidate>
+      <Field label="Add a calendar by link" placeholder="https://calendar.google.com/calendar/…" value={link} error={error}
+        autoComplete="off" autoCapitalize="none" onChange={e => { setLink(e.target.value); setError('') }} />
+      <Button type="submit" disabled={busy || !link.trim()}>{busy ? 'Checking…' : 'Add'}</Button>
+      <p className="google-dim">Works with any public Google calendar. For an .ics link from another site, add it in Google Calendar under Other calendars, From URL, then press Refresh here.</p>
+    </form>
   )
 }
