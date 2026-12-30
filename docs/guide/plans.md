@@ -2,6 +2,8 @@
 
 Plans made elsewhere, such as a study plan from an AI model, brought in so that each day's tasks are in front of you.
 
+![A plan with its tasks for today](../images/plans.jpg)
+
 ## Using it
 
 1. On the Plans page press Import a plan and choose a file (PDF, Word, Excel, CSV, text or photo, up to 5 MB) or paste the text. This works on the laptop only, through your own Claude Code login.
@@ -12,6 +14,8 @@ Plans made elsewhere, such as a study plan from an AI model, brought in so that 
 Nothing is saved before Save.
 
 The dashboard panel "Today's plan" lists today's tasks and up to three that are open for a period. Late ones are one line that links to the plan. On the Plans page a late task can be moved to today, or the rest of the plan moved so that its oldest late task lands on today. Nothing moves by itself. Every change has Undo.
+
+![The import screen: choose a document or paste the text](../images/import-plan.jpg)
 
 ## What a plan holds
 

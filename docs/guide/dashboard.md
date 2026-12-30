@@ -1,5 +1,7 @@
 # Dashboard
 
+![The top of the dashboard](../images/dashboard.jpg)
+
 The first screen of the day: the date, what is on now, what is next, what must not be forgotten, the next 14 days, then one card per module and tracker. A Today's plan panel under the top strip holds the daily tasks of [imported plans](plans.md).
 
 ## The top

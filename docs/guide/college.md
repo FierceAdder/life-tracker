@@ -1,5 +1,7 @@
 # College
 
+![The College page](../images/college.jpg)
+
 ## The College page (`/m/college`)
 
 From top to bottom: what is due (unfinished assignments and coming exams, with or without a subject, soonest first, undated last; "Add assignment" and "Add exam" sit here), the classes of the next 7 days, the subjects of the current semester (other semesters are folded away), then timetable upload. Grades and marks are in the second column, or below on a narrow screen. With no subjects yet, it offers a timetable upload or "Add a subject".

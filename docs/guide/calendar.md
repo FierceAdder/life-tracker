@@ -1,5 +1,7 @@
 # Calendar
 
+![A week in the calendar](../images/calendar.jpg)
+
 `/calendar` shows dated items by Week or Month. Weeks start on Monday.
 
 ## Moving around

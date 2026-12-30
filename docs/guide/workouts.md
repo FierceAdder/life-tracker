@@ -1,5 +1,7 @@
 # Workouts
 
+![The Gym page](../images/gym.jpg)
+
 The rules behind the gym module: the workout plan, starting a workout, what you lifted last time, your best set, and progress over time. The rules are plain functions; the screens sit on top of them.
 
 ## Rules

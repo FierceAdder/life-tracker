@@ -1,5 +1,7 @@
 # Events, contests, goals and side quests
 
+![The Goals page](../images/goals.jpg)
+
 ## Events (`/m/events`) and Contests (`/m/contests`)
 
 Both are grouped into Today, This week (the next 6 days), Later and No date, soonest first. Past is folded away, most recent first.

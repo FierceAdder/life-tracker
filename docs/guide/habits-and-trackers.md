@@ -1,5 +1,7 @@
 # Habits and your own trackers
 
+![The Habits page](../images/habits.jpg)
+
 ## Habits (`/m/habits`)
 
 A habit is something you plan to do on some days of the week. Press Add habit, give it a title and pick the days. It starts the day you make it. Press its title to change or delete it.

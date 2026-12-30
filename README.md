@@ -2,26 +2,56 @@
 
 A web app that shows everything on a student's plate in one place: classes, assignments, exams, contests, events, goals, imported plans, habits and gym. It tracks things. It never schedules, nags or decides for you. Each person switches on only the modules they want.
 
-## What works
+![The dashboard: what is on now and next, what needs attention, and today's plan](docs/images/dashboard.jpg)
 
-- **Dashboard**: what needs attention now, today, the next 14 days, and one card per module. Cards can be moved and resized, separately on laptop and phone.
-- **College**: subjects, classes, deadlines, SGPA and CGPA by credits with an editable grade scale, and optional attendance.
-- **Timetable upload**: a photo or PDF is read into a draft, and nothing is saved until you confirm it.
-- **Calendar and quick add**: type "DBMS assignment Friday 5pm" and check what it understood before saving.
-- **Google Calendar**: read-only. You choose which calendars show, or add a public one by link, for example an auto-updating contest calendar.
-- **[Imported plans](docs/guide/plans.md)**: bring in a plan from a file or pasted text and see each day's tasks.
-- **[Workout plans](docs/guide/workouts.md)**: set one up or import your own.
-- **[Goals](docs/guide/life-modules.md)** by part of life, with history and a forecast.
-- **Contests, events, side quests, habits, gym and your own trackers.**
-- **Sign-in with Google**, sync between devices, export of your data and account deletion.
+[Try it](#try-it-without-setting-anything-up) · [Run it with your own data](#run-it-with-your-own-data) · [Guides](docs/guide/README.md)
 
-Not built yet: installing it as an app, hosting, and notifications.
+## What it does
+
+### See the day at a glance
+
+The dashboard shows what is on now, what needs attention, today's plan, the next 14 days and one card per module. Cards can be moved and resized, separately on laptop and phone. Type "DBMS assignment Friday 5pm" in the box at the top and check what it understood before saving. [Dashboard](docs/guide/dashboard.md) · [Quick add](docs/guide/quick-add.md)
+
+### Bring in a plan and follow it day by day
+
+Import a PDF, Word, Excel, CSV or text file or a photo, or paste the text. The app finds the goal, tasks for a day, tasks to finish within a period and repeating tasks. You check everything before it is saved, then each day's tasks show on the dashboard. [Imported plans](docs/guide/plans.md)
+
+![An imported plan with today's tasks, what is left over and progress day by day](docs/images/plans.jpg)
+
+### Keep up with college
+
+Subjects, classes, deadlines, marks, SGPA and CGPA by credits with a grade scale you can edit, and optional attendance. A photo or PDF of your timetable is read into a draft that you confirm. [College](docs/guide/college.md) · [Grades and attendance](docs/guide/grades-and-attendance.md) · [Timetable upload](docs/guide/timetable-upload.md)
+
+![The College page with deadlines, this week's classes and grades](docs/images/college.jpg)
+
+### Log workouts
+
+Set up a workout plan or import one, log sets with last time's weights filled in, and see which muscles you worked. [Workouts](docs/guide/workouts.md)
+
+![The Gym page with the muscle figure, training days and sets per week](docs/images/gym.jpg)
+
+### Everything else
+
+- **[Goals](docs/guide/life-modules.md)** by part of life, measured by a number, by steps or as just done, with history and a forecast.
+- **[Calendar](docs/guide/calendar.md)** by week or month, with your **[Google Calendar](docs/guide/google-calendar.md)** shown read-only. You can add a public calendar by link, for example a contest calendar that updates itself.
+- **[Contests, events and side quests](docs/guide/life-modules.md)**, **[habits and your own trackers](docs/guide/habits-and-trackers.md)**.
+- **[Your account](docs/guide/accounts-and-settings.md)**: sign-in with Google, sync between devices, export of your data and account deletion.
+
+### On a phone
+
+![The dashboard, a plan and the gym page at phone size](docs/images/phone.jpg)
+
+All pictures show the demo's made-up data.
+
+**Not built yet:** installing it as an app, hosting, and notifications.
 
 ## Try it without setting anything up
 
 You need Node 22.22 or newer.
 
 ```sh
+git clone https://github.com/FierceAdder/life-tracker.git
+cd life-tracker
 npm install
 npm run dev
 ```
@@ -33,6 +63,7 @@ Open <http://localhost:5173/demo>. It runs on made-up data and saves nothing.
 You also need Docker, and Google sign-in details in `.env`. `.env.example` says where each value comes from.
 
 ```sh
+cp .env.example .env   # then fill in the Google values
 npm run db:start
 npx supabase status   # copy the API URL and anon key into .env.local
 npm run dev
@@ -59,6 +90,10 @@ To show Google events, enable the Google Calendar API in the same Google Cloud p
 | `npm run build` | Production build into `dist/` |
 | `npm run db:start`, `npm run db:stop` | Local Supabase. Stopping keeps your data |
 
+## Built with
+
+React 19, TypeScript, Vite, React Router, React Query and React Grid Layout, with Supabase (Postgres, sign-in and server functions) behind it. Tests use Vitest.
+
 ## Folder map
 
 ```
@@ -73,4 +108,4 @@ supabase/         database migrations and server functions
 docs/guide/       how each part works
 ```
 
-Start with [architecture](docs/guide/architecture.md). The reasons behind it are in the [design](docs/superpowers/specs/2026-12-30-life-tracker-design.md). Credits for the photo, font and exercise list are in [CREDITS.md](CREDITS.md).
+Start with [architecture](docs/guide/architecture.md); the [guide index](docs/guide/README.md) lists the rest. The reasons behind it are in the [design](docs/superpowers/specs/2026-12-30-life-tracker-design.md). Credits for the photo, font and exercise list are in [CREDITS.md](CREDITS.md).
