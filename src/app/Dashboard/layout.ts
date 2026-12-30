@@ -5,7 +5,7 @@ import type { LaptopCard, PhoneCard, Profile } from '../../data/types'
 export const COLS = 12
 export const MIN_W = 3
 export const MIN_H = 3
-const HEIGHTS: Record<string, number> = { college: 6, contests: 4, events: 4, goals: 6, quests: 3, habits: 5, gym: 8 }
+const HEIGHTS: Record<string, number> = { college: 6, contests: 4, events: 4, goals: 6, plans: 6, quests: 3, habits: 5, gym: 8 }
 
 export interface Layout { laptop: LaptopCard[]; phone: PhoneCard[] }
 

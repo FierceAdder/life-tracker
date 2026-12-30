@@ -56,7 +56,7 @@ vi.mock('../data/supabaseStore', async () => {
 })
 
 const empty = (): Data => ({
-  profile: structuredClone(DEFAULT_PROFILE), items: [], areas: [], logs: [], routines: [], workouts: [],
+  profile: structuredClone(DEFAULT_PROFILE), items: [], areas: [], logs: [], routines: [], workouts: [], plans: [],
 })
 
 function signIn(id: string, data: Data, fullName?: string) {
@@ -109,7 +109,7 @@ it('takes a new person through name and modules to an empty dashboard', async ()
   await user.click(screen.getByRole('button', { name: 'Next' }))
 
   const switches = screen.getAllByRole('switch')
-  expect(switches).toHaveLength(7)
+  expect(switches).toHaveLength(8)
   for (const s of switches) expect(s).toBeChecked()
   for (const s of switches) await user.click(s)
   expect(switches.filter(s => (s as HTMLInputElement).checked)).toHaveLength(1) // the last one stays on

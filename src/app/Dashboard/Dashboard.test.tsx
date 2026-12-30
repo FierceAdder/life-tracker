@@ -233,7 +233,7 @@ it('on a narrow screen reorders with buttons and keeps focus', async () => {
   down.focus()
   fireEvent.click(down)
   expect(down).toHaveFocus()
-  expect(screen.getByText('College moved to place 2 of 8')).toBeInTheDocument()
+  expect(screen.getByText('College moved to place 2 of 9')).toBeInTheDocument()
   press('Make Gym small')
   press('Done')
   await flush()

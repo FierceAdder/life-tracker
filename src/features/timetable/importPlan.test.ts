@@ -7,7 +7,7 @@ const semester: Semester = { number: 3, start: '2027-01-06', end: '2027-05-07', 
 const row = (subject: string, day: number, start: number, more: Partial<TimetableRow> = {}): TimetableRow =>
   ({ subject, day, start, end: start + 55, place: 'AB-12', unclear: false, isSubject: true, ...more })
 const subjects: TimetableSubject[] = [{ code: 'XY11', name: 'Imaginary Algebra', credits: 3 }]
-const empty: Data = { profile: DEFAULT_PROFILE, items: [], areas: [], logs: [], routines: [], workouts: [] }
+const empty: Data = { profile: DEFAULT_PROFILE, items: [], areas: [], logs: [], routines: [], workouts: [], plans: [] }
 
 function apply(data: Data, plan: ReturnType<typeof planImport>): Data {
   const withAreas = plan.areas.reduce((d, a) => saveRow(d, 'areas', a), data)

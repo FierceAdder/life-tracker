@@ -4,7 +4,7 @@ import { sampleData } from './sample'
 import { DEFAULT_PROFILE, newItem, type Data } from './types'
 
 const empty = (): Data => ({
-  profile: structuredClone(DEFAULT_PROFILE), items: [], areas: [], logs: [], routines: [], workouts: [],
+  profile: structuredClone(DEFAULT_PROFILE), items: [], areas: [], logs: [], routines: [], workouts: [], plans: [],
 })
 const start = (data: Data = empty()) => renderHook(() => useMemoryStore(data))
 

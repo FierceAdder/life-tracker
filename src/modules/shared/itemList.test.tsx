@@ -27,7 +27,7 @@ let store: Store
 let hold: (() => void)[] | null = null
 
 function App({ items, Page }: { items: Item[]; Page: ComponentType }) {
-  const data: Data = { profile: structuredClone(DEFAULT_PROFILE), items, areas: [], logs: [], routines: [], workouts: [] }
+  const data: Data = { profile: structuredClone(DEFAULT_PROFILE), items, areas: [], logs: [], routines: [], workouts: [], plans: [] }
   const memory = useMemoryStore(data)
   // With `hold` set, saves wait, as they would on a slow connection.
   store = hold ? { ...memory, save: (c, row) => new Promise<void>(done => hold!.push(() => void memory.save(c, row).then(done))) } : memory

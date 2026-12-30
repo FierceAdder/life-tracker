@@ -24,7 +24,7 @@ const subject = (id: string, name: string, credits: number, grade: string | null
 function data(patch: Partial<Data> = {}, profile: Partial<Data['profile']> = {}): Data {
   return {
     profile: { ...structuredClone(DEFAULT_PROFILE), currentSemester: 2, ...profile },
-    items: [], areas: [], logs: [], routines: [], workouts: [], ...patch,
+    items: [], areas: [], logs: [], routines: [], workouts: [], plans: [], ...patch,
   }
 }
 

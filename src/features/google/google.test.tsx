@@ -45,7 +45,7 @@ const events = (items = [event]) => ({ items, failed: [] as string[], cut: [] as
 const calls = (route: string) => fake.invoke.mock.calls.filter(c => c[0] === `google-calendar/${route}`)
 
 function wrapper(profile: Partial<Profile> = {}, path = '/settings') {
-  const initial: Data = { profile: { ...structuredClone(DEFAULT_PROFILE), ...profile }, items: [], areas: [], logs: [], routines: [], workouts: [] }
+  const initial: Data = { profile: { ...structuredClone(DEFAULT_PROFILE), ...profile }, items: [], areas: [], logs: [], routines: [], workouts: [], plans: [] }
   return function Wrapper({ children }: { children: ReactNode }) {
     const store = useMemoryStore(initial)
     return <StoreProvider store={store}><ToastProvider><MemoryRouter initialEntries={[path]}>{children}</MemoryRouter></ToastProvider></StoreProvider>

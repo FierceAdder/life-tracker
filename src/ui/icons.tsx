@@ -15,6 +15,7 @@ const paths = {
   goals: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 12h.01',
   quests: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM15.5 8.5l-2 5l-5 2l2-5z',
   habits: 'M19.5 11a7.5 7.5 0 0 0-13.3-3.5L4.5 9.5M4.5 4.5v5h5M4.5 13a7.5 7.5 0 0 0 13.3 3.5l1.7-2M19.5 19.5v-5h-5',
+  plans: 'M9 4h6v3H9zM9 5.5H6.5a1 1 0 0 0-1 1V19a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V6.5a1 1 0 0 0-1-1H15M9 13.5l2 2l4-4',
   gym: 'M7 7v10M17 7v10M4 9.5v5M20 9.5v5M7 12h10',
 } satisfies Record<ModuleId, string> & Record<string, string>
 

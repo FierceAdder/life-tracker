@@ -24,7 +24,7 @@ afterEach(() => {
 
 let store: Store
 
-const empty = (): Data => ({ profile: structuredClone(DEFAULT_PROFILE), items: [], areas: [], logs: [], routines: [], workouts: [] })
+const empty = (): Data => ({ profile: structuredClone(DEFAULT_PROFILE), items: [], areas: [], logs: [], routines: [], workouts: [], plans: [] })
 
 type Wrap = (real: Store) => Store
 function App({ data, path, editing, wrap }: { data: Data; path: string; editing?: Item; wrap?: Wrap }) {

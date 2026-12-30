@@ -13,7 +13,7 @@ export type Preset = { date: DateStr; time?: number }
 type Edits = { title?: string; date?: DateStr | null; time?: number | null; module?: ModuleId; areaId?: string | null }
 
 // Gym and habits need more than one line can say.
-const NOT_OFFERED: ModuleId[] = ['gym', 'habits']
+const NOT_OFFERED: ModuleId[] = ['gym', 'habits', 'plans']
 const KINDS: Partial<Record<ModuleId, ItemKind>> = { college: 'assignment', contests: 'contest', goals: 'goal', quests: 'quest' }
 
 export default function QuickAdd() {

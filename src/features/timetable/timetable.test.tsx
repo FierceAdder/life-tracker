@@ -21,7 +21,7 @@ const result: TimetableResult = {
 let store: Store
 let failNext: string | null
 function Harness() {
-  const real = useMemoryStore({ profile: DEFAULT_PROFILE, items: [], areas: [], logs: [], routines: [], workouts: [] } as Data)
+  const real = useMemoryStore({ profile: DEFAULT_PROFILE, items: [], areas: [], logs: [], routines: [], workouts: [], plans: [] } as Data)
   store = {
     ...real,
     save: async (c, row) => {

@@ -11,6 +11,7 @@ const ABOUT: Record<ModuleId, string> = {
   goals: 'Targets you are working towards, with progress.',
   quests: 'Things to try when you are free. Never overdue.',
   habits: 'Small things to tick off on the days you choose.',
+  plans: 'Plans you import, with what to do each day.',
   gym: 'Routines and workouts, with the weight you lifted.',
 }
 

@@ -85,5 +85,21 @@ export function sampleData(today: DateStr): Data {
       exercises: [{ exerciseId: 'Barbell_Squat', sets: 3 }, { exerciseId: 'Barbell_Bench_Press_-_Medium_Grip', sets: 3 }],
     }],
     workouts: [workout('workout-1', -4, 40), workout('workout-2', -2, 42.5)],
+    plans: [{
+      id: 'dsa', title: 'Learn data structures in 4 weeks', goal: 'Solve medium problems without help', goalId: null, start: day(-3), ended: false,
+      tasks: ([
+        ['Arrays and strings: watch the lecture', 'Week 1', -3, -3, [], [-3]],
+        ['Solve 5 two pointer problems', 'Week 1', -1, -1, [], []],
+        ['Linked lists: reverse, merge, find a cycle', 'Week 1', 0, 0, [], []],
+        ['Write notes on time complexity', 'Week 1', -3, 3, [], []],
+        ['Revise yesterday for 20 minutes', 'Every day', -3, 24, [0, 1, 2, 3, 4, 5, 6], [-2, -1]],
+        ['Stacks and queues', 'Week 1', 1, 1, [], []],
+        ['Trees: traversals and depth', 'Week 2', 4, 4, [], []],
+        ['Finish one mock test', 'Week 2', 4, 10, [], []],
+        ['Pick a small project that uses a graph', 'Later', null, null, [], []],
+      ] as [string, string, number | null, number | null, number[], number[]][]).map(([text, part, from, to, weekdays, done], i) => ({
+        id: `t${i + 1}`, text, note: '', part, from: from === null ? null : day(from), to: to === null ? null : day(to), weekdays, done: done.map(day),
+      })),
+    }],
   }
 }

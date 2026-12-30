@@ -1,6 +1,6 @@
 // Shared by every screen and both stores. Only the coordinator changes this file.
 export type DateStr = string            // 'YYYY-MM-DD', local
-export type ModuleId = 'college' | 'contests' | 'events' | 'goals' | 'quests' | 'habits' | 'gym'
+export type ModuleId = 'college' | 'contests' | 'events' | 'goals' | 'quests' | 'habits' | 'gym' | 'plans'
 export type ModuleKey = ModuleId | 'tracker'
 export type ItemKind = 'class' | 'assignment' | 'exam' | 'resource' | 'contest' | 'event' | 'goal' | 'quest' | 'habit' | 'task'
 export type LogStatus = 'done' | 'missed' | 'cancelled'
@@ -36,6 +36,16 @@ export interface Exercise { id: string; name: string; muscles: string[] }
 export interface Routine { id: string; name: string; exercises: { exerciseId: string; sets: number; reps?: string }[] }  // reps as written, such as 8-12
 /** Which routine when. By weekday (0 = Sunday, null = rest), or one after another whenever the person trains. */
 export interface GymPlan { kind: 'week' | 'order'; week: (string | null)[]; order: string[] }
+/** One thing to do in an imported plan. from = to: on that day. from < to: any time between. Both null: no date. */
+export interface PlanTask {
+  id: string; text: string; note: string
+  part: string                                        // the heading it stood under, such as Week 1; '' = none
+  from: DateStr | null; to: DateStr | null
+  weekdays: number[]                                  // not empty = on these days (0 = Sunday) from `from` until `to` (null = no end)
+  done: DateStr[]                                     // the days it was ticked; at most one unless it repeats
+}
+/** goalId = the goal made from it, if any. ended = put away: kept, but its tasks no longer show. */
+export interface Plan { id: string; title: string; goal: string; goalId: string | null; start: DateStr; ended: boolean; tasks: PlanTask[] }
 export interface Workout { id: string; routineId: string | null; name: string; date: DateStr; startedAt: number; endedAt: number | null; sets: SetEntry[] }
 export interface LaptopCard { i: string; x: number; y: number; w: number; h: number }
 export interface PhoneCard { i: string; size: 'small' | 'large' }
@@ -47,9 +57,10 @@ export interface Profile {
   layout: { laptop: LaptopCard[]; phone: PhoneCard[] } | null   // null = default
   googleCalendars: { id: string; name: string; module: ModuleId; shown: boolean; added?: boolean }[]  // added = by link, so not in Google's own list
   gymPlan: GymPlan | null
+  plansKnown?: boolean                                // saved since Plans exists, so a missing 'plans' in modules means switched off
 }
-export interface Data { profile: Profile; items: Item[]; areas: Area[]; logs: ItemLog[]; routines: Routine[]; workouts: Workout[] }
-export type Collection = 'items' | 'areas' | 'logs' | 'routines' | 'workouts'
+export interface Data { profile: Profile; items: Item[]; areas: Area[]; logs: ItemLog[]; routines: Routine[]; workouts: Workout[]; plans: Plan[] }
+export type Collection = 'items' | 'areas' | 'logs' | 'routines' | 'workouts' | 'plans'
 export interface Store {
   status: 'loading' | 'ready' | 'offline'; data: Data
   save<C extends Collection>(c: C, row: Data[C][number]): Promise<void>   // insert or replace by id; rejects on failure
@@ -60,7 +71,7 @@ export interface Store {
 export const DEFAULT_PROFILE: Profile = {
   name: '',
   setupDone: false,
-  modules: ['college', 'contests', 'events', 'goals', 'quests', 'habits', 'gym'],
+  modules: ['college', 'contests', 'events', 'goals', 'quests', 'habits', 'gym', 'plans'],
   gradeScale: [
     { grade: 'O', points: 10 }, { grade: 'A+', points: 9 }, { grade: 'A', points: 8 }, { grade: 'B+', points: 7 },
     { grade: 'B', points: 6 }, { grade: 'C', points: 5 }, { grade: 'P', points: 4 }, { grade: 'F', points: 0 },

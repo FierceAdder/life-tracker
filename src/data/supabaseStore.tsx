@@ -19,9 +19,13 @@ queries.mount() // without this a retry paused in a hidden tab never resumes
 let lastWrite: Promise<unknown> = Promise.resolve()
 
 const emptyData = (): Data => ({
-  profile: structuredClone(DEFAULT_PROFILE), items: [], areas: [], logs: [], routines: [], workouts: [],
+  profile: structuredClone(DEFAULT_PROFILE), items: [], areas: [], logs: [], routines: [], workouts: [], plans: [],
 })
-const withDefaults = (profile?: Partial<Profile>): Profile => ({ ...structuredClone(DEFAULT_PROFILE), ...profile })
+const withDefaults = (profile?: Partial<Profile>): Profile => ({
+  ...structuredClone(DEFAULT_PROFILE), ...profile,
+  // Someone who chose their modules before Plans existed gets it once; after that their choice stands.
+  ...(profile?.modules && !profile.plansKnown && { modules: [...new Set([...profile.modules, 'plans' as const])] }),
+})
 
 function readCache(userId: string): Data | undefined {
   try {
@@ -147,7 +151,7 @@ export function useSupabaseStore(userId: string, signedIn = true): Store {
         const { data: row, error } = await db.from('records').select('data').eq('user_id', userId).eq('id', 'profile')
           .abortSignal(AbortSignal.timeout(TIMEOUT)).maybeSingle()
         if (error) throw new Error(error.message)
-        const profile = { ...withDefaults(row?.data ?? queries.getQueryData<Data>(queryKey)?.profile), ...patch }
+        const profile = { ...withDefaults(row?.data ?? queries.getQueryData<Data>(queryKey)?.profile), ...patch, plansKnown: true }
         await upsert('profile', 'profile', profile)
         return data => ({ ...data, profile })
       }),
