@@ -140,7 +140,7 @@ export default function Grades() {
       {[current, ...others].map(semester)}
       <Button className="college-add" onClick={() => setAdding(true)}>Add a past semester</Button>
       {marking && <MarkSheet area={marking} mark={null} onClose={() => setMarking(null)} />}
-      <Sheet open={adding} onClose={() => setAdding(false)} title="Add a past semester">
+      <Sheet open={adding} ask onClose={() => setAdding(false)} title="Add a past semester">
         <PastSemester
           max={Math.max(...scale.map(g => g.points))}
           current={current}

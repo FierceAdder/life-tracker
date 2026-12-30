@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 import { Icon } from './icons'
 import { calm } from './motion'
 
-type Props = { open: boolean; onClose: () => void; title: string; children: ReactNode }
+/** `ask`: closing by hand asks first once something was typed or chosen. Saving calls the owner's own close, so it never asks. */
+type Props = { open: boolean; onClose: () => void; title: string; ask?: boolean; children: ReactNode }
 
 const EASE = 'cubic-bezier(.32, .72, 0, 1)' // --ease
 
@@ -33,8 +34,10 @@ function playExit(dialog: HTMLDialogElement, dragged: number, scrolled: number) 
     .finished.finally(() => { shade.remove(); ghost.remove() })
 }
 
-function OpenSheet({ onClose, title, children }: Omit<Props, 'open'>) {
+function OpenSheet({ onClose: leave, title, ask, children }: Omit<Props, 'open'>) {
   const ref = useRef<HTMLDialogElement>(null)
+  const touched = useRef(false)
+  const onClose = () => { if (!ask || !touched.current || window.confirm('Discard your changes?')) leave() }
   const id = useId()
   // Read during render: a child with autoFocus takes focus before any effect runs.
   const [opener] = useState(() => document.activeElement as HTMLElement | null)
@@ -92,6 +95,7 @@ function OpenSheet({ onClose, title, children }: Omit<Props, 'open'>) {
       aria-labelledby={id}
       tabIndex={-1}
       onScroll={e => { scrolled.current = e.currentTarget.scrollTop }}
+      onInput={() => { touched.current = true }}
       onCancel={e => { e.preventDefault(); onClose() }}
       onKeyDown={e => {
         if (e.key !== 'Escape') return
@@ -101,7 +105,10 @@ function OpenSheet({ onClose, title, children }: Omit<Props, 'open'>) {
       }}
       // Only a press that starts and ends on the backdrop closes, so selecting text and letting go outside does not.
       onPointerDown={e => { pressedBackdrop.current = e.target === e.currentTarget }}
-      onClick={e => { if (pressedBackdrop.current && e.target === e.currentTarget) onClose() }}
+      onClick={e => {
+        if ((e.target as Element).closest('[aria-pressed]')) touched.current = true
+        if (pressedBackdrop.current && e.target === e.currentTarget) onClose()
+      }}
     >
       <div className="sheet-body">
         <header className="panel-head" onPointerDown={grab} onPointerMove={pull} onPointerUp={drop} onPointerCancel={drop}>

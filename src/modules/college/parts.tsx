@@ -176,7 +176,7 @@ export function SubjectSheet({ subject, onClose }: { subject?: Area; onClose: ()
   }
 
   return (
-    <Sheet open onClose={onClose} title={subject ? 'Edit subject' : 'Add subject'}>
+    <Sheet open ask onClose={onClose} title={subject ? 'Edit subject' : 'Add subject'}>
       <form className="college-form" onSubmit={submit} noValidate>
         <Field label="Name" value={name} error={errors.name} onChange={e => setName(e.target.value)} autoFocus={!subject} autoComplete="off" />
         <Field label="Short name or code" value={code} maxLength={12} onChange={e => setCode(e.target.value)} autoComplete="off" />

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { useStore } from '../../data/StoreContext'
 import { newId } from '../../data/types'
 import { Button, Field, Icon, Panel, useToast } from '../../ui'
+import { useUnsaved } from '../shared/useUnsaved'
 import { useWorkouts } from './drafts'
 import ExercisePicker, { useExercises } from './ExercisePicker'
 import { planRows, type PlanDay, type PlanExercise, type PlanResult } from './planRows'
@@ -34,6 +35,7 @@ export default function PlanImport() {
   const [error, setError] = useState('')
   const [pasted, setPasted] = useState('')
   const [days, setDays] = useState<Day[] | null>(null)
+  useUnsaved(!!days)
   const [asPlan, setAsPlan] = useState(true)
   const [picking, setPicking] = useState<{ day: string; key: string | null } | null>(null)
   const [saving, setSaving] = useState(false)

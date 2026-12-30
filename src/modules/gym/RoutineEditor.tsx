@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { useStore } from '../../data/StoreContext'
 import { newId, type Routine, type Workout } from '../../data/types'
 import { Button, Field, Sheet, useToast } from '../../ui'
+import { focusFirstInvalid } from '../college/parts'
 import ExercisePicker, { useExercises } from './ExercisePicker'
 import './gym.css'
 
@@ -24,14 +26,16 @@ export default function RoutineEditor({ routine, workouts, onClose }: Props) {
   const change = (index: number, patch: { sets?: number; reps?: string }) =>
     setForm(f => ({ ...f, exercises: f.exercises.map((e, i) => (i === index ? { ...e, ...patch } : e)) }))
 
-  async function submit(e: FormEvent) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    const el = e.currentTarget
     const found = {
       name: form.name.trim() ? undefined : 'Add a name',
       exercises: form.exercises.length ? undefined : 'Add at least one exercise',
     }
-    setErrors(found)
-    if (found.name || found.exercises || busy) return
+    flushSync(() => setErrors(found))
+    if (found.name || found.exercises) return focusFirstInvalid(el)
+    if (busy) return
     setBusy(true)
     try {
       await store.save('routines', { ...form, name: form.name.trim() })
@@ -80,8 +84,9 @@ export default function RoutineEditor({ routine, workouts, onClose }: Props) {
               )
             })}
           </ul>
-          {errors.exercises && <p className="field-error">{errors.exercises}</p>}
-          <Button type="button" onClick={() => setPicking(true)}>Add exercise</Button>
+          {errors.exercises && <p className="field-error" id="routine-exercises-error">{errors.exercises}</p>}
+          <Button type="button" aria-invalid={errors.exercises ? true : undefined} aria-describedby={errors.exercises ? 'routine-exercises-error' : undefined}
+            onClick={() => setPicking(true)}>Add exercise</Button>
           {failed && <p className="field-error" role="alert">{failed}</p>}
           <div className="gym-actions">
             {routine && <Button type="button" variant="danger" onClick={remove} disabled={busy}>Delete routine</Button>}

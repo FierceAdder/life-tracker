@@ -123,7 +123,7 @@
 .gym-order [aria-current] { border-color: var(--ink); font-weight: 600; }
 .gym-splits { display: flex; flex-wrap: wrap; gap: var(--s1); }
 p + .gym-splits { margin-top: var(--s2); }
-.gym-splits small { margin-left: var(--s1); color: var(--dim); font-weight: 400; }
+.gym-splits small { margin-left: var(--s1); font-size: var(--t-xs); color: var(--dim); font-weight: 400; }
 .gym-splits .btn[aria-pressed='true'], .gym-on .btn[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--night); }
 .gym-splits .btn[aria-pressed='true'] small { color: inherit; }
 .gym-days { display: grid; gap: var(--s1); }

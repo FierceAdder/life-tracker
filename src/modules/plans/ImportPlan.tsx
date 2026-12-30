@@ -6,6 +6,7 @@ import { newId, newItem, type DateStr, type Plan, type PlanTask } from '../../da
 import { addDays, daysBetween, toDateStr, weekday } from '../../lib/dates'
 import { fromDraft, planEnd, taskKind, tooBig, type PlanDraft, type TaskKind } from '../../lib/plans'
 import { Button, Field, Panel, useToast } from '../../ui'
+import { useUnsaved } from '../shared/useUnsaved'
 import '../../features/timetable/timetable.css'
 import '../gym/gym.css'
 import './import.css'
@@ -124,6 +125,7 @@ export default function ImportPlan() {
   const [error, setError] = useState('')
   const [pasted, setPasted] = useState('')
   const [draft, setDraft] = useState<Draft | null>(null)
+  useUnsaved(!!draft)
   const [printed, setPrinted] = useState(false)
   const [monday, setMonday] = useState(false)
   const [start, setStart] = useState('')

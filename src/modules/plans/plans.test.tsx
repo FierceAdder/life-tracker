@@ -66,7 +66,7 @@ it('has a line per plan on the card, or an invitation', () => {
 
 it('moves one late task to today, and back', async () => {
   show('page')
-  await press(`Move ${LATE} to today`)
+  await press(`Move to today: ${LATE}`)
   expect(task('t2')).toMatchObject({ from: TODAY, to: TODAY })
   await undo()
   expect(task('t2')).toMatchObject({ from: day(-1), to: day(-1) })

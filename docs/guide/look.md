@@ -104,3 +104,9 @@ From 900px: a rail on the left with Dashboard, Calendar, switched-on modules, yo
 ## Test
 
 `npx vitest run src/ui`. jsdom has no modal dialogs, so `src/test/setup.ts` adds `showModal` and `close`.
+
+## Forms and unsaved work
+
+- A sheet with a form of its own fields takes `ask`: closing it by hand after typing asks "Discard your changes?". Editors that compare the form themselves (items, goals, routines, workout plan) do not need it.
+- A page that holds something read but not saved calls `useUnsaved` (`src/modules/shared/useUnsaved.ts`). Links, reload and closing the tab then ask first. The browser's Back button is not caught.
+- After a failed save every message stands under its own field and the first wrong field gets focus (`focusFirstInvalid`).

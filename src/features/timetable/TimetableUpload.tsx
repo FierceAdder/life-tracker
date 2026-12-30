@@ -4,6 +4,7 @@ import { useStore } from '../../data/StoreContext'
 import { newId } from '../../data/types'
 import { formatDay, formatTime, toDateStr } from '../../lib/dates'
 import { Button, Field, Icon, Panel } from '../../ui'
+import { useUnsaved } from '../../modules/shared/useUnsaved'
 import { listed, planImport, type TimetableResult, type TimetableRow, type TimetableSubject } from './importPlan'
 import './timetable.css'
 
@@ -41,6 +42,7 @@ export default function TimetableUpload() {
   const { data, save, saveProfile } = useStore()
   const [stage, setStage] = useState<Stage>({ at: 'pick' })
   const [draft, setDraft] = useState<Draft | null>(null)
+  useUnsaved(!!draft)
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   const request = useRef<AbortController | null>(null)

@@ -100,7 +100,7 @@ export function MarkSheet({ area, mark, onClose }: { area: Area; mark: Mark | nu
   }
 
   return (
-    <Sheet open onClose={onClose} title={mark ? `Edit ${mark.name}` : `Marks in ${area.name}`}>
+    <Sheet open ask onClose={onClose} title={mark ? `Edit ${mark.name}` : `Marks in ${area.name}`}>
       <form className="college-form" onSubmit={submit} noValidate>
         <Field label="Name" maxLength={40} {...field('name')} autoFocus={!mark} />
         {!mark && free.length > 0 && (

@@ -3,6 +3,7 @@
 .settings > * { break-inside: avoid; margin-bottom: var(--s4); }
 .settings > h1 { column-span: all; }
 .settings-dim { font-size: var(--t-s); color: var(--dim); margin-bottom: var(--s3); }
+.settings-dim a { display: inline-flex; align-items: center; min-height: var(--tap); }
 .settings-dim:last-child { margin-bottom: 0; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
 .settings-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s2) var(--s4); margin: 0; }

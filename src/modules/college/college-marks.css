@@ -18,7 +18,7 @@
 .college-subject-name { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s2); overflow-wrap: anywhere; }
 .college-subject-name small { flex-basis: 100%; font-size: var(--t-s); color: var(--dim); }
 .college-grade { width: 8.5rem; flex: none; }
-.college-subject-name a { text-decoration: none; }
+.college-subject-name a { display: inline-flex; align-items: center; min-height: var(--tap); text-decoration: none; }
 .college-subject-name a:hover { text-decoration: underline; }
 .college-subject-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2); flex: none; }
 .marks-labels { display: flex; flex-wrap: wrap; gap: var(--s1); flex-basis: 100%; margin: var(--s1) 0 0; padding: 0; list-style: none; }

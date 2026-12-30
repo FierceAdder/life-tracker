@@ -20,6 +20,7 @@
 .plan-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
 .plan-form .field + .field { margin-top: 0; }
 .plan-form > label { display: grid; gap: var(--s1); font-size: var(--t-s); color: var(--mist); }
+.plan-weekdays .field-error { flex-basis: 100%; }
 .plan-weekdays .btn[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--night); }
 .plan-shift { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-top: var(--s3); }
 .plan-away { display: flex; align-items: center; gap: var(--s3); }

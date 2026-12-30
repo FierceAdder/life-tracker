@@ -146,7 +146,7 @@ function Tracker({ area }: { area: Area }) {
       </div>
       </div>
 
-      <Sheet open={sheet === 'rename'} onClose={() => setSheet(null)} title="Rename tracker">
+      <Sheet open={sheet === 'rename'} ask onClose={() => setSheet(null)} title="Rename tracker">
         <NameForm id={area.id} initial={area.name} action="Save" autoFocus onSave={async name => {
           await store.save('areas', { ...area, name })
           setSheet(null)

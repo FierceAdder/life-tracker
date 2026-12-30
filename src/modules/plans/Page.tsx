@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useSearchParams } from 'react-router'
 import { dayInText } from '../../app/Dashboard/cardParts'
 import { useNow } from '../../app/Dashboard/useNow'
@@ -7,6 +8,7 @@ import { newId, type DateStr, type Plan, type PlanTask } from '../../data/types'
 import { addDays, daysBetween, formatDay, toDateStr } from '../../lib/dates'
 import { dayTasks, isDone, moveToToday, planEnd, planProgress, shiftPlan, taskKind, type TaskKind } from '../../lib/plans'
 import { Button, Field, Panel, Row, Sheet, Stats } from '../../ui'
+import { focusFirstInvalid } from '../college/parts'
 import Ring from '../goals/Ring'
 import { Fold, holdFocus } from '../shared/ItemList'
 import ImportPlan from './ImportPlan'
@@ -140,7 +142,7 @@ function OnePlan({ plan, today, goalKept }: { plan: Plan; today: DateStr; goalKe
                 {late.map(t => row(t, {
                   meta: `${taskKind(t) === 'day' ? 'Was planned for' : 'Was due by'} ${dayInText(t.to!, today).replace('Yesterday', 'yesterday')}`,
                   extra: !t.done.length && (
-                    <Button type="button" aria-label={`Move ${t.text} to today`}
+                    <Button type="button" aria-label={`Move to today: ${t.text}`}
                       onClick={() => { holdFocus(); change(plan.id, p => moveToToday(p, t.id, today), 'Moved to today') }}>Move to today</Button>
                   ),
                 }))}
@@ -234,7 +236,7 @@ function TaskSheet({ plan, task, today, onClose }: { plan: Plan; task: PlanTask 
   const { change } = usePlanActions()
   const [kind, setKind] = useState<TaskKind>(task ? taskKind(task) : 'day')
   const [weekdays, setWeekdays] = useState(task?.weekdays ?? [])
-  const [error, setError] = useState('')
+  const [errors, setErrors] = useState<{ text?: string; weekdays?: string; from?: string; to?: string }>({})
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -243,11 +245,15 @@ function TaskSheet({ plan, task, today, onClose }: { plan: Plan; task: PlanTask 
     const text = get('text')
     const from = kind === 'any' ? null : get('from') || null
     const to = kind === 'any' ? null : kind === 'day' ? from : get('to') || null
-    if (!text) return setError('Say what the task is')
-    if (kind === 'repeat' && !weekdays.length) return setError('Choose at least one weekday')
-    if (kind !== 'any' && !from) return setError('Choose the date')
-    if (kind === 'window' && !to) return setError('Choose the last day')
-    if (to && to < from!) return setError('The last day is before the first')
+    const found: typeof errors = {}
+    if (!text) found.text = 'Say what the task is'
+    if (kind === 'repeat' && !weekdays.length) found.weekdays = 'Choose at least one weekday'
+    if (kind !== 'any' && !from) found.from = 'Choose the date'
+    if (kind === 'window' && !to) found.to = 'Choose the last day'
+    if (from && to && to < from) found.to = 'The last day is before the first'
+    const el = e.currentTarget
+    flushSync(() => setErrors(found))
+    if (Object.keys(found).length) return focusFirstInvalid(el)
     const patch = { text, note: get('note'), from, to, weekdays: kind === 'repeat' ? [...weekdays].sort() : [] }
     onClose()
     if (!task) return change(plan.id, p => ({ ...p, tasks: [...p.tasks, { id: newId(), part: '', done: [], ...patch }] }), 'Task added')
@@ -257,9 +263,9 @@ function TaskSheet({ plan, task, today, onClose }: { plan: Plan; task: PlanTask 
   }
 
   return (
-    <Sheet open onClose={onClose} title={task ? 'Edit task' : 'Add a task'}>
+    <Sheet open ask onClose={onClose} title={task ? 'Edit task' : 'Add a task'}>
       <form className="plan-form" onSubmit={submit} noValidate>
-        <Field label="Task" name="text" defaultValue={task?.text} />
+        <Field label="Task" name="text" error={errors.text} defaultValue={task?.text} />
         <label>Note<textarea className="input" name="note" defaultValue={task?.note} /></label>
         <label>When
           <select className="input" value={kind} onChange={e => setKind(e.target.value as TaskKind)}>
@@ -269,16 +275,16 @@ function TaskSheet({ plan, task, today, onClose }: { plan: Plan; task: PlanTask 
         {kind === 'repeat' && (
           <div className="plan-weekdays" role="group" aria-label="Weekdays">
             {DAYS.map((name, d) => (
-              <Button key={name} type="button" aria-pressed={weekdays.includes(d)}
+              <Button key={name} type="button" aria-invalid={errors.weekdays ? true : undefined} aria-describedby={errors.weekdays ? 'plan-weekdays-error' : undefined} aria-pressed={weekdays.includes(d)}
                 onClick={() => setWeekdays(w => (w.includes(d) ? w.filter(x => x !== d) : [...w, d]))}>{name}</Button>
             ))}
+            {errors.weekdays && <p className="field-error" id="plan-weekdays-error">{errors.weekdays}</p>}
           </div>
         )}
-        {kind !== 'any' && <Field label={kind === 'day' ? 'Day' : 'From'} name="from" type="date" defaultValue={task?.from ?? today} />}
+        {kind !== 'any' && <Field label={kind === 'day' ? 'Day' : 'From'} name="from" type="date" error={errors.from} defaultValue={task?.from ?? today} />}
         {(kind === 'window' || kind === 'repeat') && (
-          <Field label={kind === 'repeat' ? 'Until (optional)' : 'Until'} name="to" type="date" defaultValue={task?.to ?? ''} />
+          <Field label={kind === 'repeat' ? 'Until (optional)' : 'Until'} name="to" type="date" error={errors.to} defaultValue={task?.to ?? ''} />
         )}
-        {error && <p className="field-error" role="alert">{error}</p>}
         <div className="plan-form-actions">
           {task && (
             <Button type="button" variant="danger" onClick={() => {
@@ -310,7 +316,7 @@ function PlanSheet({ plan, today, onClose }: { plan: Plan; today: DateStr; onClo
   }
 
   return (
-    <Sheet open onClose={onClose} title="Edit plan">
+    <Sheet open ask onClose={onClose} title="Edit plan">
       <form className="plan-form" onSubmit={submit}>
         <Field label="Name" name="title" defaultValue={plan.title} />
         <Field label="Goal" name="goal" defaultValue={plan.goal} />

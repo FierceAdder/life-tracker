@@ -6,7 +6,7 @@
 .life-empty { color: var(--mist); max-width: 34rem; }
 .life-hint { justify-self: start; padding: var(--s2) var(--s4); background: var(--glass-solid); border-radius: var(--r-ctl); }
 /* padding makes the target 44px without opening up the line */
-.life-hint a { padding: var(--s3) 0; color: var(--ink); }
+.life-hint a { padding: .875rem 0; color: var(--ink); }
 .life-urgent { color: var(--urgent); font-size: var(--t-s); font-weight: 600; }
 .life-list, .life-goals, .life-quests { list-style: none; margin: 0; padding: 0; min-width: 0; }
 
@@ -67,7 +67,7 @@
 .mini-month > [aria-hidden] { color: var(--dim); font-size: var(--t-xs); }
 .mini-month a { position: relative; display: grid; place-items: center; min-height: var(--tap); border-radius: var(--r-ctl); text-decoration: none; transition: background-color .15s ease; }
 .mini-month a:hover { background: var(--fill-strong); }
-.mini-month .is-other a { color: var(--dim); opacity: .55; }
+.mini-month .is-other a { color: var(--dim); }
 .mini-month .is-today a { box-shadow: inset 0 0 0 1px var(--dim); font-weight: 700; }
 .mini-month .has-some a { background: var(--fill-strong); font-weight: 700; }
 .mini-month .has-some a::after { content: ''; position: absolute; bottom: .35rem; width: .3rem; height: .3rem; border-radius: 50%; background: var(--ink); }

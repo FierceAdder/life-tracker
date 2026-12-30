@@ -57,7 +57,7 @@ export default function ExercisePicker({ workouts, onPick, onClose }: Props) {
   const found = ordered.filter(e => words.every(w => e.text.includes(w)))
 
   return (
-    <Sheet open onClose={onClose} title={adding ? 'Your own exercise' : 'Add exercise'}>
+    <Sheet open ask={adding} onClose={onClose} title={adding ? 'Your own exercise' : 'Add exercise'}>
       {adding ? (
         <OwnExercise all={all} initial={query.trim()} onSaved={onPick} onBack={() => setAdding(false)} />
       ) : (

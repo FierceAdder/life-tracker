@@ -72,9 +72,9 @@ function DayLine({ now }: { now: Date }) {
     return lane
   })
   return (
-    <section className="dash-day-line" aria-label="Today">
+    <section className="dash-day-line" aria-label="Today" style={{ '--lanes': Math.max(1, ends.length) } as CSSProperties}>
       <header><h2 className="dash-label">Today</h2><OpenArrow to={`/calendar?day=${today}`} name="today in the calendar" /></header>
-      <ul style={{ '--lanes': Math.max(1, ends.length) } as CSSProperties}>
+      <ul>
         {timed.map((o, i) => (
           <li key={o.item.id} className={end(o) <= minute ? 'is-over' : o.time! <= minute ? 'is-on' : undefined}
             style={{ left: at(o.time!), '--long': at(from + end(o) - o.time!), '--lane': lanes[i] } as CSSProperties}>
