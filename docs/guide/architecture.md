@@ -9,7 +9,7 @@ Defined in `src/data/types.ts`. Screens get it with `useStore()` and need a `Sto
 | Member | What it does |
 |---|---|
 | `status` | `loading`, `ready` or `offline` |
-| `data` | `profile`, `items`, `areas`, `logs`, `routines`, `workouts` |
+| `data` | `profile`, `items`, `areas`, `logs`, `routines`, `workouts`, `plans` |
 | `save(collection, row)` | Inserts, or replaces the row with the same id. Rejects on failure |
 | `remove(collection, id)` | Deletes one row and what belongs to it |
 | `saveProfile(patch)` | Replaces the top-level profile fields given |
@@ -28,7 +28,7 @@ Classes, assignments, exams, contests, events, goals, habits and tasks are all o
 - A weekly repeat is `repeat: { days, until }` (0 is Sunday), and `date` is the first day.
 - What happened on one day of a repeat is an `ItemLog` with id `itemId:date`.
 - An `Area` is a subject (`module: 'college'`) or a person's own tracker (`module: 'tracker'`). Items point to it with `areaId`.
-- Workouts and routines are not items. They have their own collections.
+- Workouts, routines and [imported plans](plans.md) are not items. They have their own collections.
 
 ## What is shown
 

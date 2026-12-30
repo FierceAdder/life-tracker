@@ -1,10 +1,10 @@
 # Workouts
 
-The rules behind the gym module: starting a workout, what you lifted last time, your best set, and progress over time. The rules are plain functions; the screens sit on top of them.
+The rules behind the gym module: the workout plan, starting a workout, what you lifted last time, your best set, and progress over time. The rules are plain functions; the screens sit on top of them.
 
 ## Rules
 
-- **Starting a workout.** A workout from a routine takes the routine's name and has its planned number of sets, none marked done. Each set is filled with the weight and reps of the same set last time. If you planned more sets than last time, the last one repeats. With no history they are 0 and 0. Without a routine you get an empty workout named "Workout". While Finish is saving, the rows stay as they are and cannot be changed.
+- **Starting a workout.** A workout from a routine takes the routine's name and has its planned number of sets, none marked done. Each set is filled with the weight and reps of the same set last time. If you planned more sets than last time, the last one repeats. With no history the weight is 0 and the reps are the planned ones (the lower number of `8-12`), or 0. Without a routine you get an empty workout named "Workout". While Finish is saving, the rows stay as they are and cannot be changed.
 - **Last time** is the latest started finished workout that has a done set of that exercise. A workout where you skipped the exercise is passed over.
 - **History** is finished workouts only. A workout still in progress is ignored.
 - **Best set** is the heaviest weight, then the most reps. At 0 kg (bodyweight) that means the most reps. Sets not done, or with 0 reps, never count.
@@ -12,9 +12,29 @@ The rules behind the gym module: starting a workout, what you lifted last time, 
 - **Progress** is the best set of each date, oldest first.
 - The workout's date is the date on your device, not the UTC date.
 
+## The workout plan
+
+A plan says which routine when. It is `profile.gymPlan`, and routines can carry planned reps as written, such as `8-12`.
+
+- **On set weekdays:** each day has a routine or rest.
+- **In order, any day:** the routines come up one after another, whichever day it is.
+- **What is next** (`nextPlanned`). By weekday: the first planned day from today on. Today is passed over once a workout of that routine is finished. In order: the one after the routine you finished last, or the first.
+- **Set up a plan** (Gym page) or start from a common split: push, pull, legs; push, pull, legs, core; upper, lower; full body; one area a day (`splits.ts`). The routines it adds can be edited. A routine you already have under the same name stays as it is.
+- **Remove plan** keeps the routines, and offers Undo.
+
+## Importing a plan
+
+Gym, then Import, or `/m/gym?import=1`. Choose a PDF, Word (.docx), text, Markdown or CSV file, JPG, PNG, WebP or HEIC up to 5 MB, or paste the text. Nothing is saved before Save.
+
+- On the check screen you can rename, remove or re-day each workout and change its exercises, sets and reps. A weekday belongs to one workout at a time.
+- An exercise that is not in the list is added as your own.
+- A routine with the same name is replaced and keeps its id, so its history stays.
+- "Follow this as my plan" also saves the plan: by weekday if any workout has one, otherwise in order.
+- The reader is `server/workoutPlan.ts` (`POST /api/workout-plan`). It works like [timetable upload](timetable-upload.md): your own Claude Code login, on the laptop only, and the file is not kept. Word files are turned into text with macOS `textutil`.
+
 ## Screens
 
-- **Gym** (`/m/gym`). A workout in progress comes first, with Continue; only one can be open at a time. Otherwise there is Start for each routine and Start empty. Then the muscles worked and recent workouts. Beside them: this week (Monday to Sunday), sets per week for 8 weeks, routines, exercise history and the weight unit.
+- **Gym** (`/m/gym`). A workout in progress comes first, with Continue; only one can be open at a time. Otherwise there is Start for each routine and Start empty. With a plan, what is due today comes first. Then the muscles worked and recent workouts. Beside them: this week (Monday to Sunday) with the plan, a half-year heatmap, sets per week for 8 weeks, routines, exercise history and the weight unit.
 - **Muscles worked.** A 3D figure that lights up the muscles you trained: the more sets, the brighter. Choose Today, 7 days or 30 days. Drag to turn it, or press Front or Back. Pressing a muscle, or its name in the list, shows its sets, when it was last trained and the exercises that did it. The list says everything the figure shows.
 - **Recent workouts** show each exercise's best set in that workout, against the time before it: "up from", "down from", "same as before" or "first time".
 - **kg or lb** changes the label only. No number is converted.
@@ -27,6 +47,10 @@ The rules behind the gym module: starting a workout, what you lifted last time, 
 - **Exercise picker.** Search by name or muscle; recently used come first; 40 are shown at a time. Your own exercise needs a name no other exercise has. The list is downloaded only when the gym is first opened.
 - **Unknown exercise** is shown for an id that is no longer in the list. Its sets are kept.
 - **Exercise history** has the best set, a line of the best set per day (reps if it is all bodyweight) and every session.
+
+## Heatmap
+
+One square a day, one column a week, brighter for more ticked sets in finished workouts. 20 sets light a square fully. The dashboard card shows 14 weeks, the Gym page 26.
 
 ## The figure
 
@@ -64,6 +88,9 @@ A copy that has failed to save, or was left by an earlier visit, is first compar
 - `src/modules/gym/Page.tsx`: the Gym page.
 - `src/modules/gym/LiveWorkout.tsx`: the workout screen and rest timer.
 - `src/modules/gym/drafts.ts`: saving, unsaved copies and resending. `Unsaved.tsx`: the notice for parked sets.
+- `src/modules/gym/Plan.tsx` (the week, the order and the plan sheet), `usePlan.ts` (starting and saving), `splits.ts`.
+- `src/modules/gym/PlanImport.tsx` (the import screen), `planRows.ts` (checked plan to rows), `server/workoutPlan.ts`.
+- `src/modules/gym/WorkoutHeat.tsx`: the heatmap. `Card.tsx`: the dashboard card.
 - `src/modules/gym/ExercisePicker.tsx`: the picker and the exercise names.
 - `src/modules/gym/RoutineEditor.tsx`, `ExerciseHistory.tsx`, `gym.css`.
 - `src/modules/gym/Muscles.tsx` (panel), `MuscleGlance.tsx` (dashboard), `BodyMap.tsx` (turning and pressing), `figure.ts` (drawing), `body.json`, `body.css`.
@@ -74,4 +101,4 @@ Do not rename or drop ids lightly: saved routines and workouts point at them.
 
 ## Test
 
-`npx vitest run src/lib/gym src/modules/gym`
+`npx vitest run src/lib/gym src/modules/gym server/workoutPlan`

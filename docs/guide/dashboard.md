@@ -1,6 +1,6 @@
 # Dashboard
 
-The first screen of the day: the date, what is on now, what is next, what must not be forgotten, the next 14 days, then one card per module and tracker.
+The first screen of the day: the date, what is on now, what is next, what must not be forgotten, the next 14 days, then one card per module and tracker. A Today's plan panel under the top strip holds the daily tasks of [imported plans](plans.md).
 
 ## The top
 
@@ -21,17 +21,18 @@ One button per day, starting today, opening `/calendar?day=YYYY-MM-DD`. A diamon
 |---|---|
 | College | next class (within 7 days), next exam, CGPA when there is one |
 | Contests, Events | how far off the next one is, then up to four more |
-| Goals | up to five open goals with progress |
+| Goals | up to five open goals, one from each part of life before a second from any, with a progress ring |
 | Side quests | one idea for the day, without dates |
 | Habits | today's, with a tick and the last seven days |
-| Gym | the muscles worked in the last 7 days, last finished workout, and how many since Monday |
+| Gym | the muscle figure, today's [planned workout](workouts.md) with Start or Continue, the week (with a weekday plan), a day-by-day heatmap, the last finished workout and how many since Monday |
+| Plans | see [imported plans](plans.md) |
 | Your tracker | up to five open things, nearest date first |
 
 An empty card says what belongs there and links to add it. The side quest is chosen from the date, so it can change if you add or finish one that day.
 
 ## Arranging cards
 
-The default layout has no holes: cards in a row are equally tall, and a short last row is spread over the width. Nothing moves until you press Edit layout, under the cards. Done saves, Cancel throws the changes away, Reset goes back to the default. Done and Reset change only the layout for the current width (laptop or phone); the other keeps what was last saved, on any device. If saving fails you stay in edit mode.
+The default layout has no holes: cards in a row are equally tall, and a short last row is spread over the width. From 1600px of grid width, cards without a saved place go four to a row instead of three. Nothing moves until you press Edit layout, under the cards. Done saves, Cancel throws the changes away, Reset goes back to the default. Done and Reset change only the layout for the current width (laptop or phone); the other keeps what was last saved, on any device. If saving fails you stay in edit mode.
 
 - From 900px: a 12-column grid. Drag a card by its handle and resize from its corner, or focus the handle and use the arrow keys (Shift resizes). Changes are announced to screen readers. Cards float up into free space.
 - Below 900px: a list with Up, Down and Small or Large. A small card keeps its first two lines.

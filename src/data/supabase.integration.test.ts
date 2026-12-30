@@ -145,6 +145,14 @@ describe('privacy', () => {
     expect(await count(a)).toBe(0)
   })
 
+  it('keeps and removes a plan', async () => {
+    const a = await person()
+    await put(a, 'plan', 'plans', { id: 'plan', tasks: [] })
+    expect(await stored(a, 'plan')).toEqual({ id: 'plan', tasks: [] })
+    await a.db.rpc('remove_record', { record_kind: 'plans', record_id: 'plan' })
+    expect(await count(a)).toBe(0)
+  })
+
   it('tells only the owner that something changed', async () => {
     const a = await person(), b = await person()
     const heard: string[] = []
@@ -284,9 +292,19 @@ describe('the synced store', () => {
     await act(async () => {
       await Promise.all([result.current.saveProfile({ weightUnit: 'lb' }), result.current.saveProfile({ setupDone: true })])
     })
-    const expected = { ...DEFAULT_PROFILE, name: 'Sam', currentSemester: 3, weightUnit: 'lb', setupDone: true }
+    const expected = { ...DEFAULT_PROFILE, name: 'Sam', currentSemester: 3, weightUnit: 'lb', setupDone: true, plansKnown: true }
     expect(await stored(a, 'profile')).toEqual(expected)
     expect(result.current.data.profile).toEqual(expected)
+  })
+
+  it('gives Plans once to someone who chose their modules before it existed', async () => {
+    const a = await signedIn()
+    await put(a, 'profile', 'profile', { modules: ['gym'] })
+    const { result } = await open(a.id)
+    expect(result.current.data.profile.modules).toEqual(['gym', 'plans'])
+    await act(() => result.current.saveProfile({ modules: ['gym'] })) // switched off
+    expect(result.current.data.profile.modules).toEqual(['gym'])
+    expect(await stored(a, 'profile')).toMatchObject({ modules: ['gym'], plansKnown: true })
   })
 
   it('does not jump back while a save is still on its way', async () => {

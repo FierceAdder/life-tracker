@@ -10,6 +10,8 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import type { Plugin } from 'vite'
 import type { TimetableResult, TimetableRow } from '../src/features/timetable/importPlan'
+// @ts-ignore Vite's native config loader wants the extension; tsc does not allow it here.
+import { xlsxToText } from './xlsx.ts'
 
 export const MAX_BYTES = 5 * 1024 * 1024
 export interface TimetableOptions { command?: string; timeoutMs?: number }
@@ -65,7 +67,7 @@ const minutes = (v: unknown) => {
   const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(text(v, 5))
   return m ? Number(m[1]) * 60 + Number(m[2]) : -1
 }
-const date = (v: unknown) => {
+export const date = (v: unknown) => {
   const s = text(v, 10)
   // Round trip through UTC rejects days such as 30 February.
   const t = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(`${s}T00:00:00Z`) : null
@@ -105,6 +107,15 @@ function sniff(b: Buffer): string | null {
   // Plain text: no zero bytes, and all of it valid UTF-8.
   if (b.length && !b.includes(0) && !b.toString('utf8').includes('\ufffd')) return 'text/plain'
   return null
+}
+
+// A zip is a spreadsheet or a Word file, told apart by what is inside.
+async function officeToText(zip: Buffer): Promise<Buffer> {
+  try {
+    return await xlsxToText(zip) ?? await docxToText(zip)
+  } catch {
+    throw new Refused('unsupported')
+  }
 }
 
 // textutil is part of macOS. A zip that is not a Word file makes it fail or say nothing.
@@ -220,7 +231,7 @@ export function handler({ command = 'claude', timeoutMs = 120_000 }: TimetableOp
       let type = sniff(file)
       if (!type || (!job.text && /docx|plain/.test(type))) return send(415, { error: 'unsupported' })
       const jpeg = type === 'image/heic' ? await heicToJpeg(file) : null
-      const words = type === 'application/docx' ? await docxToText(file) : null
+      const words = type === 'application/docx' ? await officeToText(file) : null
       if (words) type = 'text/plain'
       const signal = AbortSignal.any([cancel.signal, AbortSignal.timeout(timeoutMs)])
       signal.throwIfAborted()

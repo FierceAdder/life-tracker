@@ -11,6 +11,18 @@ Upload a photo or PDF of your timetable, check what was read, press Confirm, and
 
 "Type it in" opens the same screen empty.
 
+## One reader, three jobs
+
+`server/timetable.ts` holds the reader, and a `Job` (prompt, answer shape, check, whether text is allowed) says what to read.
+
+| Job | Endpoint | Accepts |
+|---|---|---|
+| Timetable | `/api/timetable` | JPG, PNG, WebP, HEIC, PDF |
+| [Workout plan](workouts.md) (`server/workoutPlan.ts`) | `/api/workout-plan` | the same, plus Word (.docx) and text |
+| [Imported plan](plans.md) (`server/plan.ts`) | `/api/plan` | see that file |
+
+Excel files (.xlsx) become plain text in `server/xlsx.ts`, for the two plan jobs only: visible sheets, with date cells as dates.
+
 ## Privacy
 
 The file goes to Anthropic, through your own Claude Code login, to be read. The app does not keep it or log it, and the CLI is told not to save the session. An iPhone HEIC photo is converted to JPEG in a private temporary folder that is deleted straight away. Anthropic's handling of the data follows your Claude account's terms.
@@ -40,7 +52,7 @@ Reading works only on the laptop running the app (`npm run dev`), with the `clau
 | `src/features/timetable/TimetableUpload.tsx`, `timetable.css` | The screen |
 | `src/features/timetable/importPlan.ts` | Works out what Confirm would add or change |
 
-The endpoint accepts only requests from this computer, one read at a time, for at most 2 minutes. The CLI gets no tools, a minimal environment and an empty folder. It answers with the rows, subjects and term, or one of `not_timetable`, `too_large`, `unsupported`, `unavailable`, `failed`.
+The endpoint accepts only requests from this computer, one read at a time, for at most 2 minutes. The CLI gets no tools, a minimal environment and an empty folder. It answers with the rows, subjects and term, or one of `not_timetable` (`not_plan` for the other jobs), `too_large`, `unsupported`, `unavailable`, `failed`.
 
 ## Test
 

@@ -1,0 +1,19 @@
+.plan-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--s3); margin-top: var(--s3); }
+.plan-pair .field + .field { margin-top: 0; }
+.plan-group + .plan-group { border-top: 1px solid var(--hair); }
+.plan-group summary { min-height: var(--tap); padding: var(--s3) 0; cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+.plan-group > .btn { margin-block: var(--s2) var(--s3); }
+.plan-tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); column-gap: var(--s5); align-items: start; margin: 0; padding: 0; list-style: none; }
+.plan-task { display: grid; grid-template-columns: var(--tap) minmax(0, 1fr) auto; align-items: start; gap: var(--s2); padding: var(--s2) 0; border-bottom: 1px solid var(--hair); }
+.plan-include { display: grid; place-items: center; min-height: var(--tap); cursor: pointer; }
+.plan-include input { width: 1.25rem; height: 1.25rem; }
+.plan-what { display: grid; gap: var(--s1); }
+.plan-what small { color: var(--dim); font-size: var(--t-s); }
+.plan-task.is-off .plan-what { text-decoration: line-through; color: var(--dim); }
+.plan-edit { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--s3); }
+.plan-edit .field + .field { margin-top: 0; }
+.plan-edit span { font-size: var(--t-s); color: var(--mist); }
+.plan-days, .plan-note { grid-column: 1 / -1; }
+.plan-days { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.plan-days .btn { padding: 0 var(--s2); }
+.plan-days .btn[aria-pressed='true'] { background: var(--ink); color: var(--night); }

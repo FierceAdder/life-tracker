@@ -1,6 +1,6 @@
 # Life tracker
 
-A web app that shows everything on a student's plate in one place: classes, assignments, exams, contests, events, goals, habits and gym. It tracks things. It never schedules, nags or decides for you. Each person switches on only the modules they want.
+A web app that shows everything on a student's plate in one place: classes, assignments, exams, contests, events, goals, imported plans, habits and gym. It tracks things. It never schedules, nags or decides for you. Each person switches on only the modules they want.
 
 ## What works
 
@@ -8,8 +8,11 @@ A web app that shows everything on a student's plate in one place: classes, assi
 - **College**: subjects, classes, deadlines, SGPA and CGPA by credits with an editable grade scale, and optional attendance.
 - **Timetable upload**: a photo or PDF is read into a draft, and nothing is saved until you confirm it.
 - **Calendar and quick add**: type "DBMS assignment Friday 5pm" and check what it understood before saving.
-- **Google Calendar**: read-only. You choose which calendars show, for example an auto-updating contest calendar.
-- **Contests, events, goals, side quests, habits, gym and your own trackers.**
+- **Google Calendar**: read-only. You choose which calendars show, or add a public one by link, for example an auto-updating contest calendar.
+- **[Imported plans](docs/guide/plans.md)**: bring in a plan from a file or pasted text and see each day's tasks.
+- **[Workout plans](docs/guide/workouts.md)**: set one up or import your own.
+- **[Goals](docs/guide/life-modules.md)** by part of life, with history and a forecast.
+- **Contests, events, side quests, habits, gym and your own trackers.**
 - **Sign-in with Google**, sync between devices, export of your data and account deletion.
 
 Not built yet: installing it as an app, hosting, and notifications.
@@ -42,7 +45,7 @@ To show Google events, enable the Google Calendar API in the same Google Cloud p
 ### Limits while it runs on one laptop
 
 - Sign-in and sync work only on that laptop. A phone on the same Wi-Fi can open `/demo` after `npm run dev -- --host`.
-- Timetable photos are read by the Claude Code command line tool on that laptop, so it must be installed and signed in. It needs replacing before hosting. See [Timetable upload](docs/guide/timetable-upload.md).
+- Timetables and plans are read by the Claude Code command line tool on that laptop, so it must be installed and signed in. It needs replacing before hosting. See [Timetable upload](docs/guide/timetable-upload.md).
 - While the Google project is in testing mode, the calendar connection expires after 7 days. Reconnecting keeps your choices.
 
 ## Commands
@@ -65,7 +68,7 @@ src/lib/          rules with no screen: dates, attention, grades, attendance, qu
 src/modules/      registry.ts and one folder per module (tracker/ is for people's own trackers)
 src/features/     quick add, calendar, timetable, google
 src/ui/           shared look and components
-server/           the local timetable reader
+server/           the local document reader
 supabase/         database migrations and server functions
 docs/guide/       how each part works
 ```

@@ -43,9 +43,9 @@ it('moves only what is left', () => {
 
 it('puts a draft on the calendar from the chosen start', () => {
   const t = (fromDay: number | null, toDay: number | null, weekdays: number[] = []) => ({ text: ' x ', note: '', part: '', fromDay, toDay, weekdays })
-  const made = fromDraft({ title: 'T', goal: null, start: null, startsMonday: false, tasks: [t(1, 1), t(3, null), t(null, 7), t(1, 14, [1]), t(8, null, [1]), t(null, null)] }, 'id', today)
+  const made = fromDraft({ title: 'T', goal: null, start: null, startsMonday: false, tasks: [t(1, 1), t(3, null), t(null, 7), t(1, 14, [1]), t(8, null, [1]), t(null, null), t(null, 14, [1])] }, 'id', today)
   expect(made.tasks.map(x => [taskKind(x), x.from, x.to])).toEqual([
     ['day', today, today], ['day', '2027-01-01', '2027-01-01'], ['day', '2027-01-05', '2027-01-05'],
-    ['repeat', today, '2027-01-12'], ['repeat', '2027-01-06', null], ['any', null, null],
+    ['repeat', today, '2027-01-12'], ['repeat', '2027-01-06', null], ['any', null, null], ['repeat', today, '2027-01-12'],
   ])
 })

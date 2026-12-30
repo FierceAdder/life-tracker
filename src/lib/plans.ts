@@ -105,7 +105,7 @@ export function fromDraft(draft: PlanDraft, id: string, start: DateStr): Plan {
     id, title: draft.title.trim(), goal: draft.goal?.text.trim() ?? '', goalId: null, start, ended: false,
     tasks: draft.tasks.map((t, i) => ({
       id: `t${i + 1}`, text: t.text.trim(), note: t.note.trim(), part: t.part.trim(),
-      from: on(t.fromDay ?? t.toDay), to: on(t.toDay ?? (t.weekdays.length ? null : t.fromDay)), weekdays: t.weekdays, done: [],
+      from: on(t.fromDay ?? (t.weekdays.length ? 1 : t.toDay)), to: on(t.toDay ?? (t.weekdays.length ? null : t.fromDay)), weekdays: t.weekdays, done: [],
     })),
   }
 }

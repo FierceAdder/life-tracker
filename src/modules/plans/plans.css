@@ -1,0 +1,34 @@
+/* Plans. Tokens only; no blur of its own. */
+.plan-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; column-gap: var(--s5); margin: 0; padding: 0; list-style: none; }
+.plan-rows > li { min-width: 0; border-bottom: 1px solid var(--hair); }
+.plan-rows > li > .row { border-top: 0; }
+.plan-note { padding: 0 0 var(--s2) calc(var(--tap) - var(--s3) + var(--s1)); color: var(--dim); font-size: var(--t-s); white-space: pre-line; overflow-wrap: anywhere; }
+.plan-note a { display: inline-block; min-height: var(--tap); line-height: var(--tap); color: var(--ink); }
+.plan-rows > li > .btn { margin: 0 0 var(--s2) calc(var(--tap) - var(--s3) + var(--s1)); }
+.plan-say { color: var(--mist); overflow-wrap: anywhere; }
+.plan-link { display: inline-flex; align-items: center; min-height: var(--tap); margin-right: var(--s4); color: var(--mist); font-size: var(--t-s); overflow-wrap: anywhere; }
+.plan-import { text-decoration: none; }
+
+.plan-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--s2); }
+.plan-tile { display: flex; align-items: center; gap: var(--s3); min-width: 0; padding: var(--s3) var(--s4); background: var(--glass-solid); border: 1px solid var(--hair); border-radius: var(--r-ctl); text-align: left; cursor: pointer; }
+.plan-tile > span:last-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.plan-tile[aria-pressed='true'] { border-color: var(--ink); }
+.plan-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4); }
+.plan-head > div:nth-child(2) { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.plan-head-actions, .plan-moves, .plan-weekdays, .plan-form-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.plan-form-actions { justify-content: flex-end; }
+.plan-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+.plan-form .field + .field { margin-top: 0; }
+.plan-form > label { display: grid; gap: var(--s1); font-size: var(--t-s); color: var(--mist); }
+.plan-weekdays .btn[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--night); }
+.plan-shift { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-top: var(--s3); }
+.plan-away { display: flex; align-items: center; gap: var(--s3); }
+.plan-away > .row { flex: 1; min-width: 0; }
+
+.plan-heat { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; max-width: 20rem; margin: 0 0 var(--s3); padding: 0; list-style: none; }
+.plan-heat li { aspect-ratio: 1; background: var(--fill-strong); border-radius: 4px; }
+.plan-heat .is-empty { background: none; box-shadow: inset 0 0 0 1px var(--hair); }
+.plan-heat .is-today { outline: 1px solid var(--ink); outline-offset: 1px; }
+
+.dash-list li.plan-line:not(.dash-habit) { display: flex; align-items: center; gap: var(--s3); }
+.plan-line > div { display: grid; min-width: 0; overflow-wrap: anywhere; }

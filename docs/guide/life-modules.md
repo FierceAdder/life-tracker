@@ -14,7 +14,16 @@ Both are grouped into Today, This week (the next 6 days), Later and No date, soo
 
 ## Goals (`/m/goals`)
 
-Each goal shows its count, a progress bar and +1 (with Undo). It says how many are left and, with a date, what that is per day. Quick presses all count. At the target it offers "Mark done"; it never marks itself. A goal without a count just has "Mark done". Completed goals are folded away, and unticking one brings it back.
+A goal can belong to a part of your life (Study, Fitness, Money or your own word) and is measured by a number, by steps, or is just done. Any number goal can have steps on the way too.
+
+- **Parts of life.** Goals are grouped by part, those without one last. Each part has a ring with its average progress, and pressing it shows only that part.
+- **Counts.** Update takes any new count. +1 is there too, except on goals that count down. Both offer Undo, and quick presses all count.
+- **Counting down.** "Started at" above the target makes a goal count down, such as a 5 km time from 32 to 25 minutes.
+- **Left and pace.** It says how much is left and, with a date, about how much that is per day.
+- **History and forecast.** The count at the end of each day it changed is kept (400 days) and drawn as a line. "At the pace of the last weeks" gives the day you would reach the target if the last 28 days repeat. It says nothing with under 3 days of history, no movement, or more than 10 years to go.
+- At the target it offers "Mark done"; it never marks itself. Completed goals are folded away, and unticking one brings it back.
+
+The rules are in `src/lib/goals.ts`. The screens are in `src/modules/goals/`.
 
 ## Side quests (`/m/quests`)
 
@@ -29,4 +38,4 @@ The second column sums the page up. Contests and Events: the next one, how many 
 
 ## Files and tests
 
-Each page is `src/modules/<events|contests|goals|quests>/Page.tsx`. What they share (heading and Add, the grouped list, ticking, styles) is in `src/modules/shared/`. The editor is the one from College. Run `npx vitest run src/modules/shared`.
+Each page is `src/modules/<events|contests|goals|quests>/Page.tsx`. What they share (heading and Add, the grouped list, ticking, styles) is in `src/modules/shared/`. The editor is the one from College. Run `npx vitest run src/modules/shared src/modules/goals src/lib/goals`.

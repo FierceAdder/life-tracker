@@ -23,6 +23,17 @@ Events are never saved to the database. The browser never receives a Google toke
 
 Events load when the app opens, when you come back to the tab after 10 minutes, and on **Refresh**. A calendar that fails to load is named and keeps its last events; the others still load. To change an event, do it in Google Calendar.
 
+## Adding a calendar by link
+
+For a calendar that is not in your list. Once connected, paste it under "Add a calendar by link" in Settings (the calendar page's **Add calendar** goes there).
+
+- **What works:** a calendar ID, a share link, an embed link or its `<iframe>` code, or Google's iCal address (`calendarLink.ts`).
+- The calendar must be public or shared with you. It is added only once Google has shown it can be read.
+- An `.ics` link from another site does not work here. Add it in Google Calendar under Other calendars, From URL, then press **Refresh**.
+- It is switched on straight away, marked `added` in your profile, and can be removed, with Undo.
+
+The `events` route returns `names`, each calendar's name by id, which is where an added calendar gets its name. A hosted `google-calendar` function needs deploying again for this.
+
 **The 7-day limit.** While the Google Cloud app is in testing mode, Google ends the connection after 7 days. Settings then says "Google Calendar disconnected. Connect again." Press **Connect again**; your calendar choices are kept.
 
 **Disconnect** withdraws the app's access at Google, deletes the token and forgets your calendar choices. Google treats this as withdrawing the whole app for that account, so it asks for permission again the next time you sign in with Google. If Google cannot be reached you are told to remove access yourself at https://myaccount.google.com/permissions. Deleting your account does the same first.
@@ -75,6 +86,7 @@ The local gateway answers browser origin checks with "any site" whatever the fun
 | `supabase/migrations/0002_google_connections.sql` | The token table |
 | `src/features/google/useGoogleItems.ts` | Fetching, sharing and the offline copy (`clearGoogleCache` empties it) |
 | `src/features/google/GooglePanel.tsx` | The Settings panel |
+| `src/features/google/calendarLink.ts` | Calendar id from what was pasted |
 
 ```sh
 npx vitest run supabase src/features/google

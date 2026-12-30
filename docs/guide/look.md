@@ -27,7 +27,7 @@ A greyscale aurora photo, clear glass panels on top, one font (Albert Sans). Use
 | `--r-panel`, `--r-ctl` | 1.6rem, .85rem | corners of panels, of controls |
 | `--s1` `--s2` `--s3` `--s4` `--s5` `--s6` `--s7` | .25 .5 .75 1 1.5 2 3 rem | all gaps and padding |
 | `--tap` | 2.75rem | minimum target size |
-| `--rail`, `--page` | 13.5rem, 104rem | rail width, widest page |
+| `--rail`, `--page` | 13.5rem, 240rem | rail width, widest page (wider than any monitor, so pages gain columns instead of margins) |
 | `--side` | 24rem | second column of a page, inside `.cols` |
 | `--font` | Albert Sans | already on `body` |
 | `--t-xs` `--t-s` `--t-m` `--t-l` `--t-xl` `--t-2xl` | .75, .875, 1, 1.19, 1.63, 2 to 2.75 rem | bar labels, secondary text, body, panel titles, big numbers, `h1` |
@@ -36,7 +36,7 @@ A greyscale aurora photo, clear glass panels on top, one font (Albert Sans). Use
 | `--ease-out` | cubic-bezier(.23, 1, .32, 1) | things arriving, and answers to a press |
 | `--ease-in-out` | cubic-bezier(.77, 0, .175, 1) | things moving from one place to another |
 
-Helper classes: `.input` (also for a bare `select` or `textarea`), `.icon-btn` (icon-only button, needs `aria-label`), `.sr-only` (for screen readers only), `.cols` with `.cols-main` and `.cols-side` (two columns from 1160px, one below).
+Helper classes: `.input` (also for a bare `select` or `textarea`), `.icon-btn` (icon-only button, needs `aria-label`), `.sr-only` (for screen readers only), `.cols` with `.cols-main` and `.cols-side` (two columns from 1160px, one below). From 1900px `.cols-side` is twice as wide and splits into two columns, unless it has only one child. Settings packs its panels into up to three columns, read down each one.
 
 `main.tsx` imports `tokens.css` before the app on purpose. Loaded after, its general classes such as `.input` would win over a screen's own styles.
 
