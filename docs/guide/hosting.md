@@ -82,6 +82,15 @@ Change secrets in the dashboard. `npx supabase secrets set` also sends the lapto
 
 `public/manifest.webmanifest` makes the site installable: in Chrome on Android use Install app, in Safari on iPhone use Share, then Add to Home Screen. Opening it needs a connection.
 
+### Android app file
+
+The `.apk` opens the site full screen in the phone's own browser engine (a Trusted Web Activity, made with Google's Bubblewrap). It holds no copy of the app, so a change to the site shows up without a new file.
+
+- `public/.well-known/assetlinks.json` ties the site to the app's package name and signing key. Without a match the app still opens, but shows the browser's address bar.
+- The Android project and the signing key are not in this repository. **Back up the key and its password.** An update signed with another key cannot replace the app on people's phones.
+- The app is tied to the site's address. A new address needs a new file.
+- Raise `appVersionCode` for every new file.
+
 ## Free plan limits
 
 A free Supabase project pauses after a week without use and has no backups. `npx supabase db dump --remote --data-only -f backup.sql` saves a copy. It holds everyone's data, so keep it out of the repository.

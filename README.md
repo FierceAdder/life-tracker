@@ -43,7 +43,9 @@ Set up a workout plan or import one, log sets with last time's weights filled in
 
 All pictures show the demo's made-up data.
 
-**Not built yet:** an Android app file and notifications. The code is ready to be [hosted](docs/guide/hosting.md), but no copy is online yet.
+It can be [hosted](docs/guide/hosting.md) for other people and installed on a phone, from the browser or as an Android app file.
+
+**Not built yet:** notifications.
 
 ## Try it without setting anything up
 
