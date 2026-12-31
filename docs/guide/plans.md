@@ -6,7 +6,7 @@ Plans made elsewhere, such as a study plan from an AI model, brought in so that 
 
 ## Using it
 
-1. On the Plans page press Import a plan and choose a file (PDF, Word, Excel, CSV, text or photo, up to 5 MB) or paste the text. This works on the laptop only, through your own Claude Code login.
+1. On the Plans page press Import a plan and choose a file (PDF, Word, Excel, CSV, text or photo, up to 5 MB) or paste the text. Claude Code reads it on the laptop, Gemini when the app is [hosted](hosting.md).
 2. Check what was read.
 3. Pick a start date.
 4. Save. Daily tasks then show on the dashboard.

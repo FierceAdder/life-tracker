@@ -13,23 +13,27 @@ Upload a photo or PDF of your timetable, check what was read, press Confirm, and
 
 ## One reader, three jobs
 
-`server/timetable.ts` holds the reader, and a `Job` (prompt, answer shape, check, whether text is allowed) says what to read.
+A `Job` (prompt, answer shape, check, whether text is allowed) says what to read. The same jobs run in two places.
 
-| Job | Endpoint | Accepts |
+| Job | File | Accepts |
 |---|---|---|
-| Timetable | `/api/timetable` | JPG, PNG, WebP, HEIC, PDF |
-| [Workout plan](workouts.md) (`server/workoutPlan.ts`) | `/api/workout-plan` | the same, plus Word (.docx) and text |
-| [Imported plan](plans.md) (`server/plan.ts`) | `/api/plan` | see that file |
+| Timetable | `server/timetable.ts` | JPG, PNG, WebP, HEIC, PDF |
+| [Workout plan](workouts.md) | `server/workoutPlan.ts` | the same, plus Word (.docx) and text |
+| [Imported plan](plans.md) | `server/plan.ts` | see that file |
 
-Excel files (.xlsx) become plain text in `server/xlsx.ts`, for the two plan jobs only: visible sheets, with date cells as dates.
+| | On the laptop (`npm run dev`) | [Hosted](hosting.md) |
+|---|---|---|
+| Code | `server/cli.ts`, `POST /api/<job>` | `supabase/functions/read-document`, `POST /read-document/<job>` |
+| Read by | Claude Code, with your own login | Gemini, with the project's key |
+| Who can use it | this computer only, one read at a time | signed-in people, 15 reads a day each |
+| Word and Excel | turned into text first (`textutil`, `server/xlsx.ts`) | sent as they are |
+| HEIC | turned into a JPEG, which is also the preview | sent as it is; most browsers cannot preview it |
+
+`src/features/readDocument.ts` picks between them. The job files must not use files, processes or the network, since both places load them.
 
 ## Privacy
 
-The file goes to Anthropic, through your own Claude Code login, to be read. The app does not keep it or log it, and the CLI is told not to save the session. An iPhone HEIC photo is converted to JPEG in a private temporary folder that is deleted straight away. Anthropic's handling of the data follows your Claude account's terms.
-
-## Known limit
-
-Reading works only on the laptop running the app (`npm run dev`), with the `claude` command installed and signed in. Over Wi-Fi from a phone it says "Timetable reading works on the laptop for now"; typing it in still works. HEIC needs macOS. A hosted version needs a different, API-based reader.
+The app never keeps or logs the file. On the laptop it goes to Anthropic under your Claude account's terms, and temporary copies are deleted straight away. Hosted, it goes to Google; see [Gemini](hosting.md#gemini) for what Google may do with it.
 
 ## Rules
 
@@ -48,12 +52,14 @@ Reading works only on the laptop running the app (`npm run dev`), with the `clau
 
 | File | What it does |
 |---|---|
-| `server/timetable.ts` | The dev-server endpoint `POST /api/timetable`: checks the request and file, runs the CLI, checks its answer |
+| `server/timetable.ts` | What to ask, and the check on the answer |
+| `server/cli.ts` | The laptop's reader |
+| `supabase/functions/read-document/handler.ts` | The hosted reader |
 | `src/features/timetable/TimetableUpload.tsx`, `timetable.css` | The screen |
 | `src/features/timetable/importPlan.ts` | Works out what Confirm would add or change |
 
-The endpoint accepts only requests from this computer, one read at a time, for at most 2 minutes. The CLI gets no tools, a minimal environment and an empty folder. It answers with the rows, subjects and term, or one of `not_timetable` (`not_plan` for the other jobs), `too_large`, `unsupported`, `unavailable`, `failed`.
+On the laptop a read takes at most 2 minutes, 4 for an imported plan. The CLI gets no tools, a minimal environment and an empty folder. It answers with the rows, subjects and term, or one of `not_timetable` (`not_plan` for the other jobs), `too_large`, `unsupported`, `unavailable`, `failed`. The hosted reader adds `limit` and `signed_out`.
 
 ## Test
 
-`npx vitest run server src/features/timetable`. The CLI is replaced by a fake script and the timetable is invented. Never commit a real one.
+`npx vitest run server supabase src/features`. The CLI is replaced by a fake script, Gemini by a fake server, and the timetable is invented. Never commit a real one.

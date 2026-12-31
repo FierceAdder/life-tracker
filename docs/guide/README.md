@@ -25,5 +25,6 @@ How each part of the life tracker works, for people using it and for people chan
 |---|---|
 | [Architecture](architecture.md) | The store, the shared item type, routes and adding a module |
 | [Data and sync](data-and-sync.md) | The database, privacy rules and syncing |
+| [Hosting](hosting.md) | Putting it online with Cloudflare Pages, Supabase and Gemini |
 | [Dates and attention](dates-and-attention.md) | Date handling, and what counts as needing attention |
 | [Look](look.md) | Colours, parts, motion, and forms with unsaved work |

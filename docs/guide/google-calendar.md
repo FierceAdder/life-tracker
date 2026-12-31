@@ -61,15 +61,7 @@ Google Cloud console, same project as sign-in:
 
 **Local.** `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` reach the functions through `supabase/config.toml`, which also sets the two addresses below. Open the app at exactly `http://localhost:5173`. Connecting does not work from a phone against the local stack.
 
-**Hosted.** Set the secrets and deploy:
-
-```sh
-npx supabase secrets set GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… \
-  APP_URL=https://your-app.example \
-  GOOGLE_CALLBACK_URL=https://<project>.supabase.co/functions/v1/google-calendar/callback
-npx supabase db push
-npx supabase functions deploy google-calendar delete-account
-```
+**Hosted.** Set the secrets and deploy as in [Hosting](hosting.md#4-server-functions).
 
 `APP_URL` is the only address allowed to call the functions and the only one people are sent back to. `GOOGLE_CALLBACK_URL` must equal the registered redirect URI; the function cannot work it out, because inside the server it sees a different host.
 

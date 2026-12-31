@@ -1,5 +1,6 @@
 // Upload a timetable, check what was read, confirm. Nothing is saved before Confirm.
 import { useEffect, useId, useRef, useState } from 'react'
+import { cannotRead, canRead, overLimit, readDocument, readingNote, unavailable } from '../readDocument'
 import { useStore } from '../../data/StoreContext'
 import { newId } from '../../data/types'
 import { formatDay, formatTime, toDateStr } from '../../lib/dates'
@@ -11,12 +12,12 @@ import './timetable.css'
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
 const MAX_BYTES = 5 * 1024 * 1024
-const UNAVAILABLE = 'Timetable reading is not available. Check that Claude Code is installed and signed in, or type it in.'
 const ERRORS: Record<string, string> = {
   not_timetable: "We couldn't find a timetable in that file. Try a clearer photo, or type it in.",
   unsupported: 'Use a JPG, PNG, WebP, HEIC or PDF.',
   too_large: 'That file is over 5 MB. Try a smaller photo.',
-  unavailable: UNAVAILABLE,
+  unavailable: `${unavailable}, or type it in.`,
+  limit: `${overLimit}, or type it in.`,
   failed: "Couldn't read that file. Try again, or type it in.",
 }
 
@@ -48,8 +49,6 @@ export default function TimetableUpload() {
   const request = useRef<AbortController | null>(null)
   // Kept after a failed save so that trying again sends the same rows with the same ids.
   const pending = useRef<{ from: string; plan: ReturnType<typeof planImport>; message: string } | null>(null)
-  // The reader runs on the laptop only, so from a phone over Wi-Fi the photo is not even sent.
-  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
   const today = toDateStr(new Date())
 
   useEffect(() => () => request.current?.abort(), [])
@@ -77,13 +76,7 @@ export default function TimetableUpload() {
     const controller = new AbortController()
     request.current = controller
     setStage({ at: 'reading' })
-    let answer: TimetableResult | { error: string }
-    try {
-      const res = await fetch('/api/timetable', { method: 'POST', body: file, signal: controller.signal })
-      answer = await res.json().catch(() => ({ error: 'unavailable' }))
-    } catch {
-      answer = { error: 'failed' }
-    }
+    const answer = await readDocument<TimetableResult>('timetable', file, controller.signal)
     if (controller.signal.aborted) return
     if ('error' in answer) return setStage({ at: 'pick', error: ERRORS[answer.error] ?? ERRORS.failed })
     const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
@@ -141,9 +134,9 @@ export default function TimetableUpload() {
   if (stage.at === 'pick' || !draft) {
     return (
       <Panel title="Upload your timetable">
-        {local ? (
+        {canRead() ? (
           <>
-            <p className="tt-note">A photo, screenshot or PDF. You check every class before anything is saved. The file is sent to Claude through your own login and is not kept.</p>
+            <p className="tt-note">A photo, screenshot or PDF. You check every class before anything is saved. {readingNote}</p>
             <label className="tt-file">
               <span>Photo or PDF of your timetable</span>
               <input
@@ -154,7 +147,7 @@ export default function TimetableUpload() {
               />
             </label>
           </>
-        ) : <p>Timetable reading works on the laptop for now</p>}
+        ) : <p>{cannotRead}</p>}
         {stage.at === 'pick' && stage.error && <p className="tt-error" role="alert">{stage.error}</p>}
         <div className="tt-actions"><Button onClick={() => review(null, null)}>Type it in</Button></div>
       </Panel>
@@ -296,6 +289,7 @@ function ClassRow({ row, match, unlisted, onChange, onRemove }: {
 
 function Original({ url, pdf }: { url: string; pdf: boolean }) {
   const [zoom, setZoom] = useState(1)
+  const [hidden, setHidden] = useState(false) // most browsers cannot show an iPhone's HEIC photo
   return (
     <div className="tt-original">
       <Panel title="Your file" action={pdf
@@ -308,7 +302,8 @@ function Original({ url, pdf }: { url: string; pdf: boolean }) {
         )}>
         {pdf ? <iframe className="tt-pdf" src={url} title="Your timetable" /> : (
           <div className="tt-scroll" tabIndex={0} role="region" aria-label="Your file, scroll to move around">
-            <img src={url} alt="Your timetable" style={{ width: `${zoom * 100}%` }} />
+            {hidden ? <p>This browser cannot show this kind of photo. Open it on your device to compare.</p>
+              : <img src={url} alt="Your timetable" onError={() => setHidden(true)} style={{ width: `${zoom * 100}%` }} />}
           </div>
         )}
       </Panel>

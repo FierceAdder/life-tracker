@@ -6,7 +6,8 @@ import { createServer, request, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { handler, MAX_BYTES, type TimetableOptions } from './timetable'
+import { handler, type ReaderOptions } from './cli'
+import { MAX_BYTES } from './timetable'
 
 const dir = mkdtempSync(join(tmpdir(), 'fake-cli-'))
 const seen = join(dir, 'seen.json')
@@ -40,7 +41,7 @@ const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a
 
 let server: Server
 let port: number
-const start = async (options: TimetableOptions = {}) => {
+const start = async (options: ReaderOptions = {}) => {
   server?.close()
   server = createServer(handler({ command: cli, ...options }))
   await new Promise<void>(done => server.listen(0, '127.0.0.1', done))

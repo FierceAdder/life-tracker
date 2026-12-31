@@ -43,7 +43,7 @@ Set up a workout plan or import one, log sets with last time's weights filled in
 
 All pictures show the demo's made-up data.
 
-**Not built yet:** installing it as an app, hosting, and notifications.
+**Not built yet:** an Android app file and notifications. The code is ready to be [hosted](docs/guide/hosting.md), but no copy is online yet.
 
 ## Try it without setting anything up
 
@@ -76,7 +76,7 @@ To show Google events, enable the Google Calendar API in the same Google Cloud p
 ### Limits while it runs on one laptop
 
 - Sign-in and sync work only on that laptop. A phone on the same Wi-Fi can open `/demo` after `npm run dev -- --host`.
-- Timetables and plans are read by the Claude Code command line tool on that laptop, so it must be installed and signed in. It needs replacing before hosting. See [Timetable upload](docs/guide/timetable-upload.md).
+- Timetables and plans are read by the Claude Code command line tool on that laptop, so it must be installed and signed in. A [hosted](docs/guide/hosting.md) copy uses Gemini instead.
 - While the Google project is in testing mode, the calendar connection expires after 7 days. Reconnecting keeps your choices.
 
 ## Commands
@@ -103,7 +103,7 @@ src/lib/          rules with no screen: dates, attention, grades, attendance, qu
 src/modules/      registry.ts and one folder per module (tracker/ is for people's own trackers)
 src/features/     quick add, calendar, timetable, google
 src/ui/           shared look and components
-server/           the local document reader
+server/           reading documents: the jobs, and the laptop's reader
 supabase/         database migrations and server functions
 docs/guide/       how each part works
 ```

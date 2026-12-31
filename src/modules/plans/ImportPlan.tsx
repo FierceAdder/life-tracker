@@ -1,6 +1,7 @@
 // Read any plan from a document, check it, save it. Nothing is saved before Save.
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { cannotRead, canRead, overLimit, readDocument, readingNote, unavailable } from '../../features/readDocument'
 import { useStore } from '../../data/StoreContext'
 import { newId, newItem, type DateStr, type Plan, type PlanTask } from '../../data/types'
 import { addDays, daysBetween, toDateStr, weekday } from '../../lib/dates'
@@ -20,7 +21,8 @@ const ERRORS: Record<string, string> = {
   not_plan: "We couldn't find a plan in that. Try a clearer copy, or paste the text.",
   unsupported: 'Use a PDF, Word (.docx), Excel (.xlsx), CSV, text file or photo. Or paste the text.',
   too_large: 'That file is over 5 MB. Try a smaller one, or paste the text.',
-  unavailable: 'Reading plans is not available. Check that Claude Code is installed and signed in.',
+  unavailable: `${unavailable}.`,
+  limit: `${overLimit}.`,
   failed: "Couldn't read that. Try again, or paste the text.",
 }
 
@@ -139,8 +141,6 @@ export default function ImportPlan() {
   const request = useRef<AbortController | null>(null)
   // One pair of ids for each plan read, so saving again after a failure writes the same rows.
   const ids = useRef({ plan: '', goal: '', goalSaved: false })
-  // The reader runs on the laptop only, so from a phone over Wi-Fi the file is not even sent.
-  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
   useEffect(() => () => request.current?.abort(), [])
   const change = useCallback((id: string, patch: Partial<Row>) => setRows(rs => rs.map(r => (r.id === id ? { ...r, ...patch } : r))), [])
 
@@ -150,13 +150,7 @@ export default function ImportPlan() {
     request.current = controller
     setError('')
     setReading(true)
-    let answer: PlanDraft | { error: string }
-    try {
-      const res = await fetch('/api/plan', { method: 'POST', body: file, signal: controller.signal })
-      answer = await res.json().catch(() => ({ error: 'unavailable' }))
-    } catch {
-      answer = { error: 'failed' }
-    }
+    const answer = await readDocument<PlanDraft>('plan', file, controller.signal)
     if (controller.signal.aborted) return
     setReading(false)
     if ('error' in answer) return setError(ERRORS[answer.error] ?? ERRORS.failed)
@@ -193,10 +187,10 @@ export default function ImportPlan() {
       <div className="gym-page">
         <Link className="gym-back" to="/m/plans">Back to plans</Link>
         <h1>Import a plan</h1>
-        {local ? (
+        {canRead() ? (
           <div className="gym-import">
             <Panel title="From a document">
-              <p className="tt-note">A PDF, Word, Excel, CSV or text file, or a photo. You check everything before it is saved. The file is sent to Claude through your own login and is not kept.</p>
+              <p className="tt-note">A PDF, Word, Excel, CSV or text file, or a photo. You check everything before it is saved. {readingNote}</p>
               <label className="tt-file">
                 <span>Plan file</span>
                 <input type="file" className="input" accept=".pdf,.docx,.xlsx,.csv,.txt,.md,.jpg,.jpeg,.png,.webp,.heic,.heif"
@@ -213,7 +207,7 @@ export default function ImportPlan() {
               <div className="tt-actions"><Button variant="solid" disabled={!pasted.trim()} onClick={() => void read(new Blob([pasted]))}>Read it</Button></div>
             </Panel>
           </div>
-        ) : <Panel><p>Reading a plan works on the laptop for now.</p></Panel>}
+        ) : <Panel><p>{cannotRead}</p></Panel>}
       </div>
     )
   }

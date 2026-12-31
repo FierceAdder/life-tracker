@@ -32,7 +32,7 @@ Gym, then Import, or `/m/gym?import=1`. Choose a PDF, Word (.docx), text, Markdo
 - An exercise that is not in the list is added as your own.
 - A routine with the same name is replaced and keeps its id, so its history stays.
 - "Follow this as my plan" also saves the plan: by weekday if any workout has one, otherwise in order.
-- The reader is `server/workoutPlan.ts` (`POST /api/workout-plan`). It works like [timetable upload](timetable-upload.md): your own Claude Code login, on the laptop only, and the file is not kept. Word files are turned into text with macOS `textutil`.
+- The job is `server/workoutPlan.ts`. It is read like a [timetable](timetable-upload.md#one-reader-three-jobs): by Claude Code on the laptop, by Gemini when hosted. The app does not keep the file.
 
 ## Screens
 

@@ -1,0 +1,4 @@
+# Read by Cloudflare Pages. No other site may show the app inside its own page.
+/*
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin

@@ -65,6 +65,7 @@ Google sign-in needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, wi
 | `supabase/migrations/0002_google_connections.sql` | Google Calendar tokens, server only (see [Google Calendar](google-calendar.md)) |
 | `supabase/migrations/0003_record_created_at.sql` | The `created_at` column |
 | `supabase/migrations/0004_plans.sql` | Allows the `plans` kind. A hosted database needs `npx supabase db push` |
+| `supabase/migrations/0005_document_reads.sql` | Counts documents read per person per day, for the [hosted reader](hosting.md#gemini) |
 | `supabase/config.toml` | Local services and sign-in settings |
 | `src/data/supabaseStore.tsx` | The synced store |
 | `src/data/supabaseClient.ts` | The client, or `null`, and who the stored sign-in belongs to |

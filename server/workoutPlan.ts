@@ -1,12 +1,10 @@
 // The workout plan job: a routine or plan in, training days with exercises from the app's own list out.
-import { readFileSync } from 'node:fs'
-import type { Plugin } from 'vite'
 import type { PlanResult } from '../src/modules/gym/planRows'
 import type { Exercise } from '../src/data/types'
-// @ts-ignore Vite's native config loader wants the extension; tsc does not allow it here.
-import { bool, each, handler, inRange, list, object, orNull, Refused, str, text, type Job } from './timetable.ts'
+import listed from '../src/modules/gym/exercises.json' with { type: 'json' }
+import { bool, each, inRange, list, object, orNull, Refused, str, text, type Job } from './timetable.ts'
 
-const exercises: Exercise[] = JSON.parse(readFileSync(new URL('../src/modules/gym/exercises.json', import.meta.url), 'utf8'))
+const exercises: Exercise[] = listed
 const byName = new Map(exercises.map(e => [e.name.toLowerCase(), e]))
 const muscles = [...new Set(exercises.flatMap(e => e.muscles))].sort()
 
@@ -60,7 +58,3 @@ export function checked(out: any): Omit<PlanResult, 'preview'> {
 }
 
 export const WORKOUT_PLAN: Job = { prompt, schema, checked, text: true }
-
-export function workoutPlan(): Plugin {
-  return { name: 'workout-plan-reader', configureServer: server => void server.middlewares.use('/api/workout-plan', handler({}, WORKOUT_PLAN)) }
-}

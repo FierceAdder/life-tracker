@@ -166,7 +166,7 @@ test('a phone over Wi-Fi is told reading works on the laptop, and can still type
   vi.stubGlobal('location', { hostname: '192.168.1.5' })
   await userEvent.click(screen.getByRole('button', { name: 'Type it in' }))
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-  expect(screen.getByText('Timetable reading works on the laptop for now')).toBeInTheDocument()
+  expect(screen.getByText('Reading a document works on the laptop for now.')).toBeInTheDocument()
   expect(screen.queryByLabelText('Photo or PDF of your timetable')).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Type it in' })).toBeInTheDocument()
 })

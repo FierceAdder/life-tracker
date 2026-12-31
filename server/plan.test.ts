@@ -5,8 +5,8 @@ import { createServer, request } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { handler } from './cli'
 import { checked, PLAN } from './plan'
-import { handler } from './timetable'
 
 const task = (more: object = {}) => ({ text: 'Read', note: '', part: '', fromDay: null, toDay: null, fromDate: null, toDate: null, weekdays: [], ...more })
 const plan = (tasks: unknown[], more: object = {}) => ({ isPlan: true, title: 'Study', goal: null, startsMonday: false, tasks, ...more })
