@@ -1,6 +1,6 @@
 # Hosting
 
-Putting the app online so that other people can use it. The site is plain files on Cloudflare Pages. Supabase holds the database, sign-in and the server functions. Gemini reads documents.
+Putting the app online so that other people can use it. The site is plain files on Cloudflare (a Worker or a Pages project, both work). Supabase holds the database, sign-in and the server functions. Gemini reads documents.
 
 Until these steps are done, everything still runs on one laptop as the [README](../../README.md) describes.
 
@@ -11,7 +11,7 @@ Create a project, then from this folder:
 ```sh
 npx supabase login
 npx supabase link --project-ref <project>   # the id in the project's address
-npx supabase db push                        # creates the tables and privacy rules
+npx supabase db push --remote               # creates the tables and privacy rules
 ```
 
 In the dashboard, under Authentication:
@@ -19,9 +19,9 @@ In the dashboard, under Authentication:
 - **Email: switch it off.** It is only for local testing. Left on, anyone can make an account with an address that is not theirs.
 - **Google: switch it on**, with the client ID and secret used for local sign-in.
 
-## 2. Cloudflare Pages
+## 2. Cloudflare
 
-Create a **Pages** project from the GitHub repository.
+Create a project from the GitHub repository.
 
 | Setting | Value |
 |---|---|
@@ -31,15 +31,15 @@ Create a **Pages** project from the GitHub repository.
 | `VITE_SUPABASE_URL` | `https://<project>.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | the publishable (or anon) key |
 
-Both values end up in the browser and are meant to be public. Never add the service or secret key, the Google secret or the Gemini key here. A change to either value needs a new build.
+Both values end up in the browser and are meant to be public. Never add the service or secret key, the Google secret or the Gemini key here. On a Worker they go under Settings, Build, Variables and secrets, not the variables for the running Worker. A change to either needs a new build. Without them the site says "Sign-in is not set up on this copy".
 
 Every address without a file gets `index.html`, because there is no `404.html`. `public/_headers` stops other sites from framing the app.
 
 ## 3. Addresses
 
-Use the site's address, such as `https://your-app.pages.dev`, in all three places.
+Use the site's address, such as `https://your-app.example`, in all three places.
 
-- **Supabase**, Authentication, URL configuration: the site URL is that address, and the redirect URL is `https://your-app.pages.dev/**`.
+- **Supabase**, Authentication, URL configuration: the site URL is that address, and the redirect URL is `https://your-app.example/**`.
 - **Google Cloud**, the OAuth client's redirect URIs: `https://<project>.supabase.co/auth/v1/callback` and `https://<project>.supabase.co/functions/v1/google-calendar/callback`. Keep the local ones.
 - **The functions**, in the next step.
 
@@ -49,13 +49,13 @@ In the dashboard, under Edge Functions, Secrets, add these. Typing them there ke
 
 | Secret | Value |
 |---|---|
-| `APP_URL` | `https://your-app.pages.dev` |
+| `APP_URL` | `https://your-app.example` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | the same as for sign-in |
 | `GOOGLE_CALLBACK_URL` | `https://<project>.supabase.co/functions/v1/google-calendar/callback` |
 | `GEMINI_API_KEY` | from [Google AI Studio](https://aistudio.google.com/apikey). Without it, reading says it is not available and the rest works |
 
 ```sh
-npx supabase functions deploy google-calendar delete-account read-document
+npx supabase functions deploy google-calendar delete-account read-document --use-api
 ```
 
 `APP_URL` is the only site allowed to call the functions, so Cloudflare's preview addresses cannot read documents or load Google Calendar.
@@ -82,4 +82,4 @@ npx supabase functions deploy google-calendar delete-account read-document
 
 ## Free plan limits
 
-A free Supabase project pauses after a week without use and has no backups. `npx supabase db dump --data-only -f backup.sql` saves a copy. It holds everyone's data, so keep it out of the repository.
+A free Supabase project pauses after a week without use and has no backups. `npx supabase db dump --remote --data-only -f backup.sql` saves a copy. It holds everyone's data, so keep it out of the repository.
