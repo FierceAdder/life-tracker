@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.workers.genproj.lifetracker",
+      "sha256_cert_fingerprints": ["50:7F:24:8E:F2:6C:AA:1E:A6:68:4D:77:A3:9F:5E:AC:E1:10:8B:1A:FA:92:FF:1C:3F:4A:A4:7A:CA:54:6D:A3"]
+    }
+  }
+]

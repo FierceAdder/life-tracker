@@ -58,6 +58,8 @@ In the dashboard, under Edge Functions, Secrets, add these. Typing them there ke
 npx supabase functions deploy google-calendar delete-account read-document --use-api
 ```
 
+Change secrets in the dashboard. `npx supabase secrets set` also sends the laptop's values from `[edge_runtime.secrets]` in `supabase/config.toml`, so with it always give `APP_URL` and `GOOGLE_CALLBACK_URL` together. If connecting Google Calendar opens `127.0.0.1`, this is why.
+
 `APP_URL` is the only site allowed to call the functions, so Cloudflare's preview addresses cannot read documents or load Google Calendar.
 
 ## 5. Check it
